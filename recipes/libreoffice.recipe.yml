@@ -1,0 +1,23 @@
+recipe: libreoffice
+description: |
+  Installe LibreOffice (editors/libreoffice, dépôt officiel) pour les
+  conversions de documents en ligne de commande, sans écran :
+
+    soffice --headless --convert-to pdf --outdir <dossier> <fichier>
+
+  LIMITE : le port FreeBSD n'a PAS de variante sans interface graphique.
+  Le paquet officiel est construit avec GTK3, Qt6, Java (OpenJDK) et X11
+  (USE_XORG en dur dans le port) : plus de 200 dépendances directes, et
+  leurs avis vuxml dans le rapport quotidien de sécurité. `--headless`
+  n'empêche que l'ouverture d'une fenêtre, pas l'installation de tout cela.
+  Une vraie version sans interface demande un paquet maison construit avec
+  `--disable-gui` (sans GTK3, Qt6 ni Java) : il remplacera ce paquet.
+
+  PROFIL : chaque utilisateur qui lance `soffice` a son profil dans
+  `~/.config/libreoffice` ; son dossier personnel doit être inscriptible.
+
+    apply_recipes:
+      - libreoffice
+steps:
+  - pkg-install:
+      packages: [libreoffice]
