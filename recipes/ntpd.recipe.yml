@@ -1,0 +1,21 @@
+recipe: ntpd
+description: |
+  Heure système tenue par ntpd, le démon NTP du système de base FreeBSD
+  (`/etc/ntp.conf` d'origine : serveurs du pool `freebsd.pool.ntp.org`).
+  Sans lui, l'horloge d'un serveur dérive librement : journaux impossibles à
+  recouper entre serveurs (25 s d'écart constatés le 30 nov. 2026 entre deux
+  serveurs pour le même événement), certificats et jetons à durée de vie
+  jugés trop tôt ou trop tard.
+
+  `ntpd_sync_on_start` : au démarrage de ntpd, l'heure est réglée d'un coup,
+  quel que soit l'écart (sans lui, ntpd refuse de corriger un écart de plus
+  de 1000 s et s'arrête).
+
+  CONTRÔLE : `ntpq -pn` montre une ligne commençant par `*` (serveur de
+  temps retenu) ; la colonne `offset` est en millisecondes.
+steps:
+  - sysrc-set:
+      key: ntpd_sync_on_start
+      value: "YES"
+  - service-enable:
+      name: ntpd

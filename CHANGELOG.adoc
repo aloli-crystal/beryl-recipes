@@ -14,6 +14,15 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.93 (30 novembre 2026)
+
+=== Ajouté
+
+* `ntpd` — heure système tenue par ntpd du système de base
+  (`ntpd_enable`, `ntpd_sync_on_start` : réglage d'un coup au démarrage,
+  quel que soit l'écart). Sans lui, l'horloge dérivait (25 s d'écart entre
+  deux serveurs pour un même événement).
+
 == 0.0.92 (25 novembre 2026)
 
 === Modifié
