@@ -1,11 +1,18 @@
 recipe: ntpd
 description: |
-  Heure système tenue par ntpd, le démon NTP du système de base FreeBSD
-  (`/etc/ntp.conf` d'origine : serveurs du pool `freebsd.pool.ntp.org`).
+  Heure système tenue par ntpd, le démon NTP du système de base FreeBSD.
   Sans lui, l'horloge d'un serveur dérive librement : journaux impossibles à
   recouper entre serveurs (25 s d'écart constatés le 30 nov. 2026 entre deux
   serveurs pour le même événement), certificats et jetons à durée de vie
   jugés trop tôt ou trop tard.
+
+  `pool` : serveurs de temps, sur la ligne `pool … iburst` de `/etc/ntp.conf`
+  (remplacée en place, le reste du fichier d'origine est gardé). Défaut : le
+  pool de FreeBSD ; un pool de pays est plus proche, ex.
+  `ntpd: { pool: fr.pool.ntp.org }` (zone https://www.ntppool.org/zone/fr).
+  La directive `pool` tire À ELLE SEULE plusieurs serveurs de ce nom (chaque
+  résolution DNS en donne d'autres) : elle remplace les quatre lignes
+  `server 0…3.<pays>.pool.ntp.org` des exemples du site.
 
   `ntpd_sync_on_start` : au démarrage de ntpd, l'heure est réglée d'un coup,
   quel que soit l'écart (sans lui, ntpd refuse de corriger un écart de plus
@@ -13,9 +20,22 @@ description: |
 
   CONTRÔLE : `ntpq -pn` montre une ligne commençant par `*` (serveur de
   temps retenu) ; la colonne `offset` est en millisecondes.
+parameters:
+  pool:
+    type: string
+    default: 0.freebsd.pool.ntp.org
+    description: "Pool NTP de la ligne `pool` de /etc/ntp.conf (ex. fr.pool.ntp.org)."
 steps:
+  - line-in-file:
+      path: /etc/ntp.conf
+      match: '^pool '
+      line: "pool {{ pool }} iburst"
   - sysrc-set:
       key: ntpd_sync_on_start
       value: "YES"
   - service-enable:
       name: ntpd
+  # ntpd ne relit /etc/ntp.conf qu'au démarrage.
+  - service-restart:
+      name: ntpd
+      if_changed: true

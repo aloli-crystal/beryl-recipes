@@ -14,6 +14,14 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.94 (30 novembre 2026)
+
+=== Modifié
+
+* `ntpd` — paramètre `pool` : serveurs de temps de la ligne `pool` de
+  `/etc/ntp.conf`, remplacée en place (défaut : pool de FreeBSD ; ex.
+  `fr.pool.ntp.org`), ntpd relancé si elle change.
+
 == 0.0.93 (30 novembre 2026)
 
 === Ajouté
