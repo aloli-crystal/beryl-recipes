@@ -1,0 +1,110 @@
+recipe: poudriere-bench
+description: |
+  Banc d'essai poudriere JETABLE : fait passer `poudriere testport` à des
+  ports (variantes comprises, `cat/port@variante`) pris sur une branche git
+  d'un arbre de ports — typiquement un fork de freebsd-ports portant un
+  correctif à proposer à FreeBSD — sur une ou plusieurs versions de FreeBSD.
+
+  ISOLÉ : tout ce que crée l'essai porte le nom `bench_<name>` (arbre de
+  ports, jails, paquets, journaux ; état sous
+  /var/db/beryl/poudriere-testport/<name>/). Rien d'autre n'est touché :
+  sur un builder de production, l'arbre `default`, ses jails et le dépôt
+  servi restent intacts, et `poudriere.conf` existant n'est jamais réécrit
+  (posé seulement s'il manque). Un essai ne démarre pas pendant un build de
+  production (`poudriere-build`) ; `jobs` borne les cœurs qu'il prend.
+
+  MODIFIABLE : changer la fiche (branche, jails, origines) ou pousser un
+  commit sur la branche, puis `beryl sync` → l'essai est relancé (en
+  arrière-plan ; une jail retirée de la liste est supprimée). Même commit,
+  mêmes paramètres → rien. `force: "true"` relance quand même. Résultats :
+  `summary` (OK/ÉCHEC par jail et origine) et `logs.tar.gz`, dans le
+  dossier d'état.
+
+  SUPPRIMABLE : `state: absent`, puis `beryl sync` → arbre, jails, paquets,
+  journaux et état de l'essai retirés. poudriere reste installé (un builder
+  de production s'en sert) ; sur un hôte qui ne servait qu'au banc, le
+  retirer ensuite avec `pkg-del`.
+
+  Exemple (fiche de l'hôte) :
+
+    apply_recipes:
+      - poudriere-bench:
+          force: "false"
+          jails: "14.4,15.1"
+          jobs: "6"
+          name: libreoffice_nox11
+          origins: "editors/libreoffice,editors/libreoffice@nox11"
+          ports_branch: libreoffice-nox11
+          ports_git: https://github.com/example/freebsd-ports.git
+          state: present
+          zpool: zroot
+requires:
+  - git-lite
+parameters:
+  force:
+    type: string
+    suggested: "false"
+    description: '"true" relance l''essai même si rien n''a changé.'
+  jails:
+    type: string
+    suggested: "14.4,15.1"
+    description: Versions de FreeBSD à essayer, séparées par des virgules.
+  jobs:
+    type: string
+    suggested: "6"
+    description: Constructions en parallèle (`testport -J`) ; "" = défaut de poudriere.
+  name:
+    type: string
+    description: Nom de l'essai (a-z, 0-9, _) ; préfixe de tout ce qu'il crée.
+  origins:
+    type: string
+    suggested: "editors/libreoffice,editors/libreoffice@nox11"
+    description: Ports à essayer (`cat/port` ou `cat/port@variante`), séparés par des virgules.
+  ports_branch:
+    type: string
+    description: Branche de l'arbre de ports qui porte le correctif.
+  ports_git:
+    type: string
+    suggested: https://github.com/example/freebsd-ports.git
+    description: Dépôt git (https) de l'arbre de ports.
+  state:
+    type: string
+    suggested: present
+    description: present (essai en place, relancé au besoin) ou absent (tout retiré).
+  zpool:
+    type: string
+    suggested: zroot
+    description: Pool ZFS de poudriere, utilisé seulement si poudriere.conf manque.
+steps:
+  - pkg-install:
+      packages: [poudriere-devel]
+
+  # Posé seulement s'il MANQUE : sur un builder de production, le
+  # poudriere.conf en service n'est jamais modifié.
+  - file-write:
+      path: /usr/local/etc/poudriere.conf
+      mode: "0644"
+      if_absent: true
+      content: |
+        # Posé par beryl (recette poudriere-bench) : modifiable à la main,
+        # jamais réécrit ensuite.
+        ALLOW_MAKE_JOBS=yes
+        BASEFS=/usr/local/poudriere
+        DISTFILES_CACHE=/usr/local/poudriere/distfiles
+        FREEBSD_HOST=https://download.FreeBSD.org
+        RESOLV_CONF=/etc/resolv.conf
+        USE_TMPFS="data localbase"
+        ZPOOL={{ zpool }}
+
+  - directory:
+      path: /usr/local/poudriere/distfiles
+
+  - poudriere-testport:
+      force: "{{ force }}"
+      jails: "{{ jails }}"
+      jobs: "{{ jobs }}"
+      name: "{{ name }}"
+      origins: "{{ origins }}"
+      ports_branch: "{{ ports_branch }}"
+      ports_git: "{{ ports_git }}"
+      state: "{{ state }}"

@@ -14,6 +14,17 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.101 (1er décembre 2026)
+
+=== Ajouté
+
+* `poudriere-bench` — banc d'essai poudriere jetable : `poudriere
+  testport` de ports pris sur une branche git (fork de freebsd-ports),
+  sur une ou plusieurs versions de FreeBSD, isolé sous le nom
+  `bench_<name>` ; relancé quand la branche ou la fiche change, retiré par
+  `state: absent`. `poudriere.conf` posé seulement s'il manque (beryl
+  0.6.206, primitive `poudriere-testport`).
+
 == 0.0.100 (1er décembre 2026)
 
 === Modifié
