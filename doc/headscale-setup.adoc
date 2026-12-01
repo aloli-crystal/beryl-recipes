@@ -120,12 +120,12 @@ de RTO).
 [source,shell]
 ----
 # Sur le primary (typiquement RBX) :
-beryl apply --recipe headscale-server  rbx.initech.example
-beryl apply --recipe headscale-backup  rbx.initech.example
+beryl sync rbx.initech.example headscale-server --apply
+beryl sync rbx.initech.example headscale-backup --apply
 
 # Sur chaque standby (SBG, GRA), recipe à venir Phase 1b :
-beryl apply --recipe headscale-server  sbg.initech.example
-beryl apply --recipe headscale-standby sbg.initech.example
+beryl sync sbg.initech.example headscale-server --apply
+beryl sync sbg.initech.example headscale-standby --apply
 ----
 
 [NOTE]
@@ -205,8 +205,8 @@ Ce script (livré par la recipe `headscale-standby`) fait :
 # Côté beryl, depuis le laptop opérateur (a les credentials du dns_provider) :
 # pose `headscale.<zone>` A/AAAA → IP du nouveau primary (forward seul,
 # pas de reverse ni rename). Détection d'IP live via le compute provider.
-beryl dns-alias sbg.initech.example --name headscale
-# (--dry-run d'abord pour vérifier le plan.)
+beryl dns alias sbg.initech.example --name headscale
+# (sans --apply : essai à blanc, pour vérifier le plan ; puis --apply.)
 ----
 +
 La propagation prend ~60 s avec TTL 60.

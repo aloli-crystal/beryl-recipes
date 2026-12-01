@@ -35,7 +35,7 @@ Via la recette `ruby27-initech` (requires `chruby`) :
 
 [source,sh]
 ----
-beryl apply <société|domaine|host>
+beryl sync <société|domaine|host> ruby27-initech --apply
 ----
 
 La recette pose la clé publique + la conf du dépôt `initech` (priorité 100),

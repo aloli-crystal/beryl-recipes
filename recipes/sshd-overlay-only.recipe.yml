@@ -19,7 +19,7 @@ description: |
      (ré-ouvre 22). Si l'opérateur perd l'accès après la bascule, 22 se
      ré-ouvre tout seul → pas de brick, même sans IPMI. Une fois l'overlay
      VÉRIFIÉ, l'opérateur annule le rollback avec :
-         beryl sync --recipe sshd-overlay-commit <host> --transport=overlay
+         beryl --transport=overlay sync <host> sshd-overlay-commit --apply
      (à lancer VIA l'overlay = preuve vivante que l'accès marche).
 
   Pré-requis impératifs :

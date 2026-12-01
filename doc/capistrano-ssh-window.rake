@@ -36,7 +36,7 @@ namespace :initech do
       run_locally do
         execute(
           { "BERYL_REASON" => reason },
-          "beryl", "apply", "--recipe", "sshd-public-open", hostname,
+          "beryl", "sync", hostname, "sshd-public-open", "--apply",
         )
       end
 
@@ -61,7 +61,7 @@ namespace :initech do
       hostname = host.hostname
       info "[initech] fermeture du port 22 sur #{hostname}"
       run_locally do
-        execute("beryl", "apply", "--recipe", "sshd-public-close", hostname)
+        execute("beryl", "sync", hostname, "sshd-public-close", "--apply")
       end
     end
   end
