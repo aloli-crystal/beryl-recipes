@@ -25,8 +25,8 @@ systems: [linux]
 parameters:
   on_calendar:
     type: string
-    default: "*-*-* 04:00"
-    description: Heure de l'installation, au format OnCalendar de systemd (défaut chaque nuit à 4 h, heure du serveur).
+    suggested: "*-*-* 04:00"
+    description: Heure de l'installation, au format OnCalendar de systemd (ex. "*-*-* 04:00", chaque nuit à 4 h, heure du serveur).
 steps:
   - file-write:
       path: /usr/local/sbin/zypper-patch-auto

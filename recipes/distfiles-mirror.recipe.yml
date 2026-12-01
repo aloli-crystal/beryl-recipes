@@ -17,16 +17,18 @@ description: |
   Le builder peut s'en servir en repli automatique (`MASTER_SITE_BACKUP`
   dans le make.conf de poudriere, à poser côté builder).
 
-  Paramètre OBLIGATOIRE `source` : nom (DNS interne du vRack, recette
-  `vrack-resolver`) ou IP vRack du builder.
+  Aucun défaut : `root` (celle de `mirror-http`) et `source` (nom dans le
+  DNS interne du vRack, recette `vrack-resolver`, ou IP vRack du builder)
+  sont écrits dans la fiche.
+
     apply_recipes:
-      - distfiles-mirror: { source: pkg.vrack.internal }
+      - distfiles-mirror: { root: /data/mirror, source: pkg.vrack.internal }
 requires:
   - mirror-http
 parameters:
   root:
     type: string
-    default: /data/mirror
+    suggested: /data/mirror
     description: Racine des miroirs (celle de `mirror-http`).
   source:
     type: string

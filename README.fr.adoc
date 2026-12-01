@@ -75,7 +75,8 @@ parameters:                       # paramètres typés, facultatif
     description: Liste des users concernés
   notify_email:
     type: string
-    default: admin@example.com
+    suggested: admin@example.com
+    description: Adresse qui reçoit les avis
 
 steps:                            # primitives ou autres recettes appelées
   - pkg-install:
@@ -88,6 +89,13 @@ steps:                            # primitives ou autres recettes appelées
   - service-enable:
       name: example
 ----
+
+Jamais de `default:` : beryl le refuse. Toute valeur qu'utilise une
+recette s'écrit dans les fiches (société, domaine, groupe ou serveur ;
+beryl fusionne les arguments d'une recette d'un niveau à l'autre, le plus
+précis gagne). Une valeur à proposer va dans `suggested:` : de la
+documentation seulement, que beryl n'utilise JAMAIS comme valeur ; il
+l'affiche quand une fiche oublie le paramètre.
 
 === Recette atomique vs recette agrégat
 

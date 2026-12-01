@@ -8,7 +8,7 @@ description: |
   celui du jeu d'arguments de `pkg-cache` sur les bastions :
 
     apply_recipes:
-      - pkg-cache-client: { repos: "pkg.FreeBSD.org=freebsd pkg.example.net=monrepo" }
+      - pkg-cache-client: { base: "http://bastions.{{ vrack_zone }}/pkg-cache", repos: "pkg.FreeBSD.org=freebsd pkg.example.net=monrepo" }
 
   * dépôt défini dans `/usr/local/etc/pkg/repos/` (FreeBSD-base, dépôts
     privés…) : URL réécrite SUR PLACE, le reste du fichier intact
@@ -19,23 +19,29 @@ description: |
   `${ABI}` et les autres variables de pkg restent dans les URL : une montée
   de version les suit sans repasser par ici.
 
-  Base par défaut : le nom de service des bastions (`bastions.<zone du
+  Base sur un vRack : le nom de service des bastions (`bastions.<zone du
   vRack>`, un A par bastion) → un bastion verrouillé ou en panne, pkg passe
   au suivant. Validation : `pkg update -f` juste après la réécriture.
 
+  SANS vRack (cache joint par Internet) : `base` = l'adresse publique du
+  serveur de cache, qui doit lister ce serveur dans son `allow_from` :
+
+    apply_recipes:
+      - pkg-cache-client: { base: "http://203.0.113.9/pkg-cache", repos: "pkg.FreeBSD.org=freebsd" }
+
   ⚠️ Jamais sur un bastion ni sur le builder : un bastion dont nginx est
   arrêté ne pourrait plus installer nginx.
-requires_vrack: true
+# vrack-resolver : écartée par `beryl sync` sur un serveur sans vRack.
 requires:
   - vrack-resolver
 parameters:
   base:
     type: string
-    default: "http://bastions.{{ vrack_zone }}/pkg-cache"
-    description: Racine des caches des bastions, sans barre finale.
+    suggested: "http://bastions.{{ vrack_zone }}/pkg-cache"
+    description: Racine des caches, sans barre finale — sur un vRack, `http://bastions.{{ vrack_zone }}/pkg-cache` ; sans vRack, l'adresse publique du serveur de cache.
   repos:
     type: string
-    default: "pkg.FreeBSD.org=freebsd"
+    suggested: "pkg.FreeBSD.org=freebsd"
     description: Dépôts relayés, `<hôte>=<nom>` séparés par des espaces.
 steps:
   - file-write:

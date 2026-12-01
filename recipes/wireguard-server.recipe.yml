@@ -32,18 +32,18 @@ requires:
 parameters:
   address:
     type: string
-    default: "10.100.0.1/24"
+    suggested: "10.100.0.1/24"
     description: IP du serveur dans le tunnel.
   listen_port:
     type: string
-    default: "51820"
+    suggested: "51820"
   tunnel_net:
     type: string
-    default: "10.100.0.0/24"
+    suggested: "10.100.0.0/24"
     description: Réseau du tunnel (source du NAT sortant).
   egress:
     type: string
-    default: egress
+    suggested: egress
 steps:
   - pkg-install:
       packages: [wireguard-tools]

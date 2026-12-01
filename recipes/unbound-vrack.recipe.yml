@@ -24,12 +24,12 @@ requires:
 parameters:
   alert_email:
     type: string
-    default: ""
+    suggested: ""
     from_env: SMTP_RELAY_TO
     description: Destination des alertes de monit (la même que la recette `monit`) — les relances d'unbound ne lui sont pas signalées.
   allow_from:
     type: string
-    default: "{{ vrack_subnet }}"
+    suggested: "{{ vrack_subnet }}"
     description: Réseau (IPv4, CIDR) autorisé à interroger la zone — le vRack.
 steps:
   - pkg-install:

@@ -1,7 +1,7 @@
 recipe: oh-my-zsh
 description: |
   Installe zsh + oh-my-zsh pour un utilisateur et passe son shell en zsh.
-  Paramètre `user` (défaut deploy). Idempotente : chaque étape skippe si
+  Paramètre `user` (ex. deploy). Idempotente : chaque étape skippe si
   déjà faite (paquets présents, clone existant, shell déjà zsh).
   Composée de primitives ÉTROITES (pas de `run` arbitraire) : pkg-install,
   git-clone (URL auditable), file-write, user-shell.
@@ -11,11 +11,11 @@ systems: [freebsd, linux]
 parameters:
   user:
     type: string
-    default: deploy
+    suggested: deploy
     description: Utilisateur cible.
   theme:
     type: string
-    default: gentoo
+    suggested: gentoo
     description: >
       Thème oh-my-zsh. Défaut `gentoo` : invite sur une lignes affichant
       user@hostname → on sait toujours sur quel serveur on est.

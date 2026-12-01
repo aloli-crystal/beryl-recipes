@@ -44,8 +44,8 @@ description: |
 parameters:
   vrack_subnet:
     type: string
-    default: "{{ vrack_subnet }}"
-    description: "Sous-réseau vRack autorisé à joindre le port 22 (défaut : `vrack.subnet` du host)."
+    suggested: "{{ vrack_subnet }}"
+    description: "Sous-réseau vRack autorisé à joindre le port 22 (en général `{{ vrack_subnet }}`, le `vrack.subnet` du host)."
 steps:
   - file-write:
       path: /etc/pf.conf

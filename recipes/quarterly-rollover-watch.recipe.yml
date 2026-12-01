@@ -22,11 +22,11 @@ requires:
 parameters:
   check_schedule:
     type: string
-    default: "0 7 * * *"
-    description: Cron monit du contrôle (défaut quotidien 07h00).
+    suggested: "0 7 * * *"
+    description: Cron monit du contrôle (ex. "0 7 * * *", chaque jour à 07h00).
   ports_dir:
     type: string
-    default: /usr/local/poudriere/ports/default
+    suggested: /usr/local/poudriere/ports/default
     description: Arbre de ports poudriere à surveiller.
 steps:
   - file-write:

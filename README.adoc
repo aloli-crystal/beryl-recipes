@@ -75,7 +75,8 @@ parameters:                       # typed parameters, optional
     description: List of affected users
   notify_email:
     type: string
-    default: admin@example.com
+    suggested: admin@example.com
+    description: Address that receives the notices
 
 steps:                            # primitives or other recipes invoked
   - pkg-install:
@@ -88,6 +89,12 @@ steps:                            # primitives or other recipes invoked
   - service-enable:
       name: example
 ----
+
+No `default:`: beryl refuses it. Every value a recipe uses is written in
+the host files (company, domain, group or host; beryl merges a recipe's
+arguments from one level to the next, the most specific wins). A value
+to propose goes in `suggested:`: documentation only, which beryl NEVER
+uses as a value; it shows it when a host file omits the parameter.
 
 === Atomic recipe vs aggregate recipe
 

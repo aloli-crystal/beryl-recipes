@@ -12,7 +12,7 @@ systems: [freebsd, linux]
 parameters:
   users:
     type: string
-    default: ""
+    suggested: ""
     description: Comptes autorisés en SSH, séparés par des espaces (obligatoire).
 steps:
   - command:

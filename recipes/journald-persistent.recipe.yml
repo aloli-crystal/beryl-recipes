@@ -19,7 +19,7 @@ systems: [linux]
 parameters:
   max_use:
     type: string
-    default: 500M
+    suggested: 500M
     description: Place maximale du journal sur disque (`SystemMaxUse` de journald.conf, ex. 500M, 1G).
 steps:
   - file-write:

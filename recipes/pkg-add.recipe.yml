@@ -18,7 +18,7 @@ positional: packages
 parameters:
   packages:
     type: string
-    default: ""
+    suggested: ""
     description: Paquet (ou liste de paquets) à installer, sans config additionnelle.
 steps:
   - pkg-install:

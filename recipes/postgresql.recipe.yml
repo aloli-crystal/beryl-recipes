@@ -1,12 +1,12 @@
 recipe: postgresql
 description: |
   Installe, initialise et démarre PostgreSQL. `version` = numéro de
-  version FreeBSD (ex. `16`, `17`) ou `latest` (défaut). Par défaut
+  version FreeBSD (ex. `16`, `17`) ou `latest`. `only: ""`
   installe `server` ET `client` ; `only: server` (ou `client`) pour
   restreindre. `initdb` est lancé avant le start (idempotent) — PostgreSQL
   l'exige, contrairement à MariaDB.
 
-  INTÉGRITÉ — `--data-checksums` est activé par défaut (`initdb_flags`).
+  INTÉGRITÉ — `--data-checksums` dans `initdb_flags` (recommandé).
   Chaque page de données porte alors un checksum vérifié à chaque lecture :
   une page corrompue (bit-flip en RAM avant écriture, ou pourriture disque)
   est DÉTECTÉE au lieu d'être servie en silence. Indispensable sur un parc
@@ -30,7 +30,7 @@ description: |
   un paquet dépend du serveur officiel (extension compilée contre lui),
   la bascule est REFUSÉE et ces paquets sont nommés.
 
-  ÉCOUTE — `listen_addresses` (défaut `localhost`, celui de PostgreSQL).
+  ÉCOUTE — `listen_addresses` (ex. `localhost`, le défaut de PostgreSQL).
   Vide (`listen_addresses: ""`) : AUCUN port TCP, socket Unix seulement
   (`/tmp/.s.PGSQL.5432`) — pour des applications qui s'y connectent toutes
   (`postgres:///base?host=/tmp`). Posé par `ALTER SYSTEM`
@@ -58,29 +58,29 @@ description: |
 parameters:
   version:
     type: string
-    default: latest
+    suggested: latest
     description: Numéro de version FreeBSD (ex. 17) ou `latest`.
   only:
     type: string
-    default: ""
+    suggested: ""
     description: "`server` ou `client` pour restreindre ; vide = les deux."
   datadir:
     type: string
-    default: ""
+    suggested: ""
     description: "Dossier du cluster (`postgresql_data`), ex. `/home/postgres/data18` ; vide = celui du port (`/var/db/postgres/data<NN>`)."
   initdb_flags:
     type: string
-    default: "--encoding=utf-8 --lc-collate=C --data-checksums"
+    suggested: "--encoding=utf-8 --lc-collate=C --data-checksums"
     description: >-
-      Flags passés à `initdb` via `postgresql_initdb_flags`. Défaut =
-      défaut FreeBSD + `--data-checksums` (détection de corruption de page).
+      Flags passés à `initdb` via `postgresql_initdb_flags`. Ex.
+      `--encoding=utf-8 --lc-collate=C --data-checksums` (détection de corruption de page).
   listen_addresses:
     type: string
-    default: localhost
+    suggested: localhost
     description: "Adresses TCP d'écoute ; vide = socket Unix seulement, aucun port ouvert. Changement → PostgreSQL redémarré."
   server_package:
     type: string
-    default: ""
+    suggested: ""
     description: "Serveur maison (nom exact, même majeure que `version`) ; vide = l'officiel `postgresql<NN>-server`. Imposé par la recette privée à son nom."
 steps:
   # Bascule officiel → maison (même majeure) ; sautée sans `server_package`,

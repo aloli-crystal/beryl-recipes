@@ -32,38 +32,38 @@ requires:
 parameters:
   name:
     type: string
-    default: ""
+    suggested: ""
     description: Émetteur des lots (même `name` que db-dump-signed).
   source_host:
     type: string
-    default: ""
+    suggested: ""
     description: Serveur source des lots (adresse vRack de préférence).
   source_host_key:
     type: string
-    default: ""
+    suggested: ""
   source_user:
     type: string
-    default: twin-pull
+    suggested: twin-pull
   target_host:
     type: string
-    default: ""
+    suggested: ""
     description: Jumeau (adresse jointe par le tunnel).
   target_host_key:
     type: string
-    default: ""
+    suggested: ""
   target_user:
     type: string
-    default: twin
+    suggested: twin
   bind_address:
     type: string
-    default: "10.255.255.1"
+    suggested: "10.255.255.1"
     description: Adresse locale du tunnel IPsec (local_ts_ip).
   schedule:
     type: string
-    default: "45 * * * *"
+    suggested: "45 * * * *"
   alert_hours:
     type: string
-    default: "26"
+    suggested: "26"
 steps:
   - command:
       run: "echo 'twin-push : name, source_host et target_host obligatoires' >&2; exit 1"

@@ -18,10 +18,10 @@ description: |
   et la route par défaut posée à chaud, jamais de `service netif restart` (qui
   couperait le SSH v4 de l'interface publique). Idempotent.
 
-  `address` par défaut = `{{ public_ip6 }}` (champ `ovh.ipv6` du host, forme
+  `address` : en général `{{ public_ip6 }}` (champ `ovh.ipv6` du host, forme
   `<bloc>::1` renseignée par `beryl scan`). L'interface est auto-détectée
-  (celle de la route par défaut = la publique). `gateway`/`prefixlen`
-  surchargeables si un autre hébergeur diffère.
+  (celle de la route par défaut = la publique). `gateway` : en général
+  `{{ public_ip6_gateway }}` ; `prefixlen` : 64 chez OVH.
 
     apply_recipes:
       - netif-ipv6                                   # ovh.ipv6 via ovh.ipv6_gateway
@@ -29,15 +29,15 @@ description: |
 parameters:
   address:
     type: string
-    default: "{{ public_ip6 }}"
-    description: IPv6 publique du host (défaut = ovh.ipv6, forme <bloc>::1).
+    suggested: "{{ public_ip6 }}"
+    description: IPv6 publique du host (ex. `{{ public_ip6 }}` = ovh.ipv6, forme <bloc>::1).
   gateway:
     type: string
-    default: "{{ public_ip6_gateway }}"
-    description: Passerelle IPv6 (défaut = ovh.ipv6_gateway, déclarée par OVH).
+    suggested: "{{ public_ip6_gateway }}"
+    description: Passerelle IPv6 (ex. `{{ public_ip6_gateway }}` = ovh.ipv6_gateway, déclarée par OVH).
   prefixlen:
     type: string
-    default: "64"
+    suggested: "64"
 steps:
   - netif6:
       address: "{{ address }}"

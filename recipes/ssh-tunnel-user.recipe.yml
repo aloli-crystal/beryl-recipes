@@ -19,14 +19,14 @@ description: |
 parameters:
   user:
     type: string
-    default: tunnel
+    suggested: tunnel
   key:
     type: string
-    default: ""
+    suggested: ""
     description: Clé publique de l'appareil autorisé (obligatoire).
   shell:
     type: string
-    default: /usr/sbin/nologin
+    suggested: /usr/sbin/nologin
 steps:
   - sshd-config-set:
       key: AllowTcpForwarding

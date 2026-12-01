@@ -40,7 +40,7 @@ requires:
 parameters:
   extra:
     type: string
-    default: ""
+    suggested: ""
     description: Lignes supplémentaires ajoutées telles quelles à /etc/periodic.conf (réglages propres à un serveur).
 steps:
   - file-write:

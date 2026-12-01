@@ -3,8 +3,8 @@ description: |
   Alerte monit quand des données chiffrées attendent leur déverrouillage :
   pool non importé, clé non chargée ou dataset non monté (après un
   redémarrage, en mode `ssh_unlock` : la clé reste sur le poste de
-  l'opérateur). Le mail dit quoi lancer (`unlock_command`, défaut
-  `beryl unlock <fqdn> --apply`).
+  l'opérateur). Le mail dit quoi lancer (`unlock_command`, ex.
+  `beryl unlock {{ fqdn }} --apply`).
 
   UN MAIL = UNE ACTION : alerte au passage à « verrouillé » (donc peu après
   chaque démarrage, monit attendant 30 s), puis « succeeded » au
@@ -40,15 +40,15 @@ requires:
 parameters:
   datasets:
     type: string
-    default: ""
+    suggested: ""
     description: Datasets chiffrés surveillés, séparés par des espaces (obligatoire).
   restart_services:
     type: string
-    default: ""
+    suggested: ""
     description: Services redémarrés dans l'ordre au déverrouillage (ex. `mysql-server nginx`) ; vide = aucun.
   unlock_command:
     type: string
-    default: "beryl unlock {{ fqdn }} --apply"
+    suggested: "beryl unlock {{ fqdn }} --apply"
     description: Commande de déverrouillage rappelée dans l'alerte.
 steps:
   - command:

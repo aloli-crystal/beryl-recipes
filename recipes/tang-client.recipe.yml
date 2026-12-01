@@ -38,6 +38,10 @@ description: |
   passage du script du paquet ne fait rien (« key already loaded »).
   Tang injoignable au démarrage : `beryl unlock`, puis relancer les
   services (`freebsd.after_unlock`, ou `service -R`).
+# Réseau privé monté AVANT l'enrôlement (joint les Tang) : interface du
+# vRack, ou tunnel à sa place sur un vRack WireGuard ; écartée sans vRack.
+requires:
+  - vrack-interface
 steps:
   - pkg-install:
       packages: [clevis-zfs]

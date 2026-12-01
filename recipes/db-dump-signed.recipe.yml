@@ -30,38 +30,38 @@ requires:
 parameters:
   name:
     type: string
-    default: ""
+    suggested: ""
     description: Émetteur des lots (principal allowed_signers du jumeau), ex. `app-client`.
   engine:
     type: string
-    default: mariadb
+    suggested: mariadb
     description: "`mariadb` ou `postgresql`."
   database:
     type: string
-    default: ""
+    suggested: ""
     description: Base à exporter.
   recipient:
     type: string
-    default: ""
+    suggested: ""
     description: Clé publique age du jumeau (`age1…`).
   app_release:
     type: string
-    default: unknown
+    suggested: unknown
     description: Version de l'application, recopiée dans le manifeste.
   pull_key:
     type: string
-    default: ""
+    suggested: ""
     description: Clé publique SSH du relais (`twin-push`) autorisée à lire les lots.
   schedule:
     type: string
-    default: "15 2 * * *"
+    suggested: "15 2 * * *"
   keep:
     type: string
-    default: "7"
+    suggested: "7"
     description: Nombre de lots gardés dans l'outbox.
   alert_hours:
     type: string
-    default: "26"
+    suggested: "26"
 steps:
   - command:
       run: "echo 'db-dump-signed : name, database et recipient obligatoires' >&2; exit 1"

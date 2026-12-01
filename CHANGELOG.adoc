@@ -14,6 +14,47 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.97 (30 novembre 2026)
+
+=== Ajouté
+
+* `vrack-wireguard` — réseau privé imité par un tunnel WireGuard
+  (`vrack.transport: wireguard`, beryl 0.6.201), pour des serveurs sans
+  vRack d'OVH : maillage des hosts du même `vrack.name`, adresse = IP
+  vRack, clé privée générée sur le serveur. Monté depuis /etc (en clair)
+  avant le déverrouillage par Tang ; port ouvert aux seuls pairs (pf).
+
+=== Modifié
+
+* `clamav-vrack`, `mirror-http` — paramètre `listen` : seule adresse où
+  le service écoute (`"{{ vrack_ip }}"` sur un vRack ; sans vRack,
+  `"{{ public_ip }}"` et `allow_from` réduit aux adresses des clients).
+* `clamav-vrack`, `mirror-http`, `pkg-cache`, `pkg-cache-client` — plus
+  écartées d'un serveur sans vRack (`requires_vrack` retiré) : elles
+  servent aussi par Internet.
+
+* `tang-client` — requiert `vrack-interface` : réseau privé monté avant
+  l'enrôlement auprès des Tang (le tunnel à sa place sur un vRack
+  WireGuard ; écartée sur un serveur sans vRack).
+
+=== ⚠️ Incompatible (beryl ≥ 0.6.201)
+
+* TOUTES les recettes — AUCUN `default:` (140 retirés dans 48 recettes ;
+  beryl 0.6.201 refuse désormais une recette qui en porte un). Chaque
+  paramètre s'écrit dans les fiches. L'ancienne valeur est gardée en
+  `suggested:` (146 paramètres) : documentation seulement, jamais
+  utilisée ; une fiche incomplète arrête `beryl sync` sur le paramètre
+  manquant, avec cette valeur proposée. Socle commun écrit UNE fois au niveau société
+  (`monit`, `netif-ipv6`, `periodic-quiet`, `smtp-relay`, `zfs-scrub`…),
+  une fiche n'écrit que ce qui change : beryl 0.6.201 fusionne les
+  arguments d'une recette d'un niveau à l'autre.
+* Recettes tirées seulement par `requires` (`clamav`, `mariadb`,
+  `mirror-http`, `nginx-lite`, `postgresql`, `root-password-lock`,
+  `sshd-auth-keys-only`, `vrack-interface`, `vuln-fix-alert`) : à déclarer
+  dans `apply_recipes` pour leurs arguments, sans répéter ceux qu'impose
+  déjà la recette qui les requiert (la fiche l'emporterait).
+* Anciennes valeurs : celles de la 0.0.96 (`git show v0.0.96:recipes/…`).
+
 == 0.0.96 (30 novembre 2026)
 
 === Ajouté

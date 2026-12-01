@@ -15,19 +15,19 @@ description: |
   contrôle ; toute anomalie → mail via monit. `requires: monit` garantit
   qu'une dérive est SIGNALÉE — un scrub sans alerte ne sert à rien.
 
-  Le scrub passe par cron (défaut : dimanche 03h00). `smartctl -H` ne lit
+  Le scrub passe par cron (ex. dimanche 03h00). `smartctl -H` ne lit
   que le drapeau de santé (instantané, pas de self-test).
 requires:
   - monit
 parameters:
   scrub_schedule:
     type: string
-    default: "0 3 * * 0"
-    description: Planification cron du scrub (défaut dimanche 03h00).
+    suggested: "0 3 * * 0"
+    description: Planification cron du scrub (ex. "0 3 * * 0", dimanche 03h00).
   check_schedule:
     type: string
-    default: "*/30 * * * *"
-    description: Planification du contrôle santé dans monit, au format cron (défaut toutes les 30 min) — syntaxe recommandée par monit 6 à la place de `every N cycles`.
+    suggested: "*/30 * * * *"
+    description: Planification du contrôle santé dans monit, au format cron (ex. "*/30 * * * *", toutes les 30 min) — syntaxe recommandée par monit 6 à la place de `every N cycles`.
 steps:
   - pkg-install:
       packages: [smartmontools]

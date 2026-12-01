@@ -53,24 +53,24 @@ requires:
 parameters:
   alert_email:
     type: string
-    default: ""
+    suggested: ""
     from_env: SMTP_RELAY_TO
     description: Destination des alertes de monit (la même que la recette `monit`) — les relances de tangd ne lui sont pas signalées.
   allow_from:
     type: string
-    default: "{{ vrack_subnet }}"
+    suggested: "{{ vrack_subnet }}"
     description: Réseau (IPv4, CIDR) autorisé à joindre Tang — le vRack. Tout le reste (IPv6 compris) est refusé sur ce port.
   allow_extra:
     type: string
-    default: ""
+    suggested: ""
     description: Adresses (IPv4, CIDR, séparées par des virgules) autorisées EN PLUS de `allow_from`, hors réseau privé. Vide = aucune.
   extra_port:
     type: string
-    default: ""
+    suggested: ""
     description: Port public redirigé vers tangd pour les seules adresses `allow_extra` (ex. 80). Vide = aucune redirection.
   port:
     type: string
-    default: "8888"
+    suggested: "8888"
     description: Port TCP de tangd (`tangd_port`).
 steps:
   - pkg-install:

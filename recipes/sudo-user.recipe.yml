@@ -16,14 +16,14 @@ systems: [linux]
 parameters:
   user:
     type: string
-    default: deploy
+    suggested: deploy
   key:
     type: string
-    default: ""
+    suggested: ""
     description: Clé publique SSH du compte (obligatoire).
   shell:
     type: string
-    default: /bin/bash
+    suggested: /bin/bash
 steps:
   - command:
       run: "echo 'sudo-user : key (clé publique) obligatoire' >&2; exit 1"

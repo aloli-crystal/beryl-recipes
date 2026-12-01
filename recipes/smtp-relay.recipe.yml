@@ -14,7 +14,7 @@ description: |
   + `SMTP_RELAY_PASSWORD`, injecté par `secret-file`) ET la DESTINATION
   (`SMTP_RELAY_TO`, via `from_env`). Du coup la recette s'utilise NUE.
 
-  Smarthost OVH par défaut (`ssl0.ovh.net:587`, STARTTLS). OVH exige que le
+  Smarthost OVH : `smarthost: ssl0.ovh.net`, `smarthost_port: "587"` (STARTTLS). OVH exige que le
   `From` soit le compte authentifié → `MASQUERADE` réécrit tout l'envoi vers
   `SMTP_RELAY_USER`.
 
@@ -44,15 +44,15 @@ positional: alert_email
 parameters:
   smarthost:
     type: string
-    default: "ssl0.ovh.net"
+    suggested: "ssl0.ovh.net"
     description: SMTP de sortie du fournisseur (smarthost).
   smarthost_port:
     type: string
-    default: "587"
+    suggested: "587"
     description: Port submission (587 = STARTTLS).
   alert_email:
     type: string
-    default: ""
+    suggested: ""
     from_env: SMTP_RELAY_TO
     description: Destination du courrier. Défaut = `SMTP_RELAY_TO` du coffre ; surchargeable.
 steps:

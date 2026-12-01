@@ -15,9 +15,9 @@ systems: [freebsd, linux]
 parameters:
   permit_root_login:
     type: string
-    default: "{{ root_ssh_login }}"
+    suggested: "{{ root_ssh_login }}"
     description: |
-      Valeur de PermitRootLogin. Par défaut celle calculée par beryl (`no`, ou
+      Valeur de PermitRootLogin. En général `{{ root_ssh_login }}`, celle calculée par beryl (`no`, ou
       `forced-commands-only` avec /home chiffré) ; à ne surcharger qu'en
       connaissance de cause.
 steps:

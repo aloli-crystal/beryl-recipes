@@ -5,7 +5,7 @@ description: |
   chaque scan est instantané ; l'app envoie le fichier au socket clamd.
   `freshclam` met la base à jour automatiquement.
 
-  Le socket est ouvert au groupe de l'app (param `socket_group`, défaut
+  Le socket est ouvert au groupe de l'app (param `socket_group`, ex.
   `www`) → le user applicatif peut scanner sans être root ni clamav.
 
   Côté app, scanner un fichier :
@@ -19,7 +19,7 @@ description: |
 parameters:
   socket_group:
     type: string
-    default: www
+    suggested: www
     description: Groupe autorisé à parler au socket clamd (= groupe de l'app).
 steps:
   - pkg-install:

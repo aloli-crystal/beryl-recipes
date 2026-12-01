@@ -72,24 +72,24 @@ positional: alert_email
 parameters:
   smarthost:
     type: string
-    default: "ssl0.ovh.net"
+    suggested: "ssl0.ovh.net"
     description: SMTP de sortie du fournisseur (smarthost).
   smarthost_port:
     type: string
-    default: "587"
+    suggested: "587"
     description: Port submission (587 = STARTTLS).
   alert_email:
     type: string
-    default: ""
+    suggested: ""
     from_env: SMTP_RELAY_TO
     description: Destination des alertes. Défaut = `SMTP_RELAY_TO` du coffre ; surchargeable.
   disk_threshold:
     type: string
-    default: "80"
+    suggested: "80"
     description: Seuil d'alerte d'occupation disque ET inodes (%).
   poll_interval:
     type: string
-    default: "60"
+    suggested: "60"
     description: Intervalle de contrôle monit (secondes) — aussi le délai maximal avant relance d'un service tombé.
 systems: [freebsd, linux]
 steps:

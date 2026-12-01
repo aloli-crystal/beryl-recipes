@@ -22,7 +22,7 @@ systems: [linux]
 parameters:
   packages:
     type: string
-    default: ""
+    suggested: ""
     description: Paquets à retirer et verrouiller, séparés par des espaces (obligatoire).
 steps:
   - command:

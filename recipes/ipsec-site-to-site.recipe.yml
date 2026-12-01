@@ -3,7 +3,7 @@ description: |
   Tunnel IPsec site à site (strongSwan, IKEv2, clé partagée) vers la passerelle
   d'un partenaire (FortiGate, Azure VPN Gateway…), en mode POLITIQUE (pas de
   VTI). Le trafic du tunnel ne sort PAS de l'IP publique du serveur mais d'une
-  adresse privée posée sur une LOOPBACK dédiée (`lo1` par défaut) :
+  adresse privée posée sur une LOOPBACK dédiée (`loopback_iface`, ex. `lo1`) :
 
     IKE (UDP 500/4500)   : {{ public_ip }}  ⇄  remote_addrs (IP publique d'en face)
     Phase 2 (local_ts)   : local_ts_ip/32  ⇄  remote_ts (hôte(s) d'en face)
@@ -39,36 +39,36 @@ description: |
 parameters:
   name:
     type: string
-    default: partner
+    suggested: partner
     description: Nom de la connexion (fichier conf.d/<name>.conf, sans espace).
   remote_addrs:
     type: string
-    default: ""
+    suggested: ""
     description: IP publique de la passerelle d'en face (obligatoire).
   remote_ts:
     type: string
-    default: ""
+    suggested: ""
     description: Réseau/hôte d'en face joint par le tunnel (ex. 10.32.4.195/32).
   local_ts_ip:
     type: string
-    default: "10.255.255.1"
+    suggested: "10.255.255.1"
     description: Adresse privée locale du tunnel (posée en /32 sur la loopback).
   loopback_iface:
     type: string
-    default: lo1
+    suggested: lo1
   ike_proposals:
     type: string
-    default: "aes256-sha256-modp2048"
+    suggested: "aes256-sha256-modp2048"
   esp_proposals:
     type: string
-    default: "aes256-sha256-modp2048"
+    suggested: "aes256-sha256-modp2048"
   ike_lifetime:
     type: string
-    default: "28800s"
+    suggested: "28800s"
     description: Durée de vie Phase 1 (rekey_time IKE).
   esp_lifetime:
     type: string
-    default: "3600s"
+    suggested: "3600s"
     description: Durée de vie Phase 2 (rekey_time CHILD_SA).
 steps:
   # Garde : sans passerelle ni réseau d'en face, la conf serait invalide.

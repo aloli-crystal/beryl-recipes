@@ -38,49 +38,49 @@ systems: [linux]
 parameters:
   cpus:
     type: string
-    default: "2"
+    suggested: "2"
     description: Processeurs virtuels de l'invité.
   data_disk_size:
     type: string
-    default: ""
+    suggested: ""
     description: |
       Second disque de l'invité (`/dev/vtbd1`), VIERGE, pour un pool de
       données (chiffré : `beryl zpool-create`). Vide = pas de second disque.
       Créé une fois ; vu par l'invité au redémarrage suivant de la VM.
   disk_size:
     type: string
-    default: 100G
+    suggested: 100G
     description: Taille du disque de l'invité (à la création seulement).
   forwards:
     type: string
-    default: ""
+    suggested: ""
     description: |
       Redirections supplémentaires vers l'invité, au format `hostfwd` de
       QEMU, séparées par des virgules (ex. `tcp::443-:443` : port 443 de
       l'hôte, toutes adresses → port 443 de l'invité). Vide = SSH seul.
   hostname:
     type: string
-    default: freebsd-vm
+    suggested: freebsd-vm
     description: Nom d'hôte de l'invité.
   key:
     type: string
-    default: ""
+    suggested: ""
     description: Clé publique SSH du compte `user` de l'invité (obligatoire).
   memory:
     type: string
-    default: 4G
+    suggested: 4G
     description: Mémoire de l'invité (format QEMU, ex. 10G).
   release:
     type: string
-    default: "15.1"
+    suggested: "15.1"
     description: Version de FreeBSD de l'image (à la création seulement).
   ssh_port:
     type: string
-    default: "2222"
+    suggested: "2222"
     description: Port de l'hôte (127.0.0.1) redirigé vers le SSH de l'invité.
   user:
     type: string
-    default: admin
+    suggested: admin
     description: Compte d'administration créé dans l'invité.
 steps:
   - command:

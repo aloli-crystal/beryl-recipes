@@ -13,7 +13,7 @@ description: |
   * `pass in on tailscale0` : laisse entrer le trafic des autres nodes ;
   * `tailscale-advertise --advertise-exit-node`.
 
-  `egress` = interface de sortie ; défaut = le groupe pf `egress` (l'interface
+  `egress` = interface de sortie ; ex. le groupe pf `egress` (l'interface
   de la route par défaut), portable d'un host à l'autre.
 
   ⚠️ APRÈS l'apply, APPROUVER la route côté Headscale (sinon l'exit n'est pas
@@ -27,7 +27,7 @@ requires:
 parameters:
   egress:
     type: string
-    default: egress
+    suggested: egress
     description: Interface (ou groupe) pf de sortie. Défaut = groupe `egress`.
 steps:
   - ip-forward:

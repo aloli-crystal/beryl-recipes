@@ -9,7 +9,7 @@ description: |
   Paramètres (via `apply_recipes:` du host, forme map) :
     name        : nom de l'appli = de la jail = de l'user (ex. myapp)
     index       : 1..254 → IP loopback 127.0.1.<index>
-    port        : port du serveur d'appli (puma) DANS la jail (défaut 3000)
+    port        : port du serveur d'appli (puma) DANS la jail (ex. 3000)
     server_name : vhost nginx public (ex. app.example.net)
 
   Ex. dans le host.yml :
@@ -27,7 +27,7 @@ parameters:
   name: {}
   index: {}
   port:
-    default: "3000"
+    suggested: "3000"
   server_name: {}
 
 steps:

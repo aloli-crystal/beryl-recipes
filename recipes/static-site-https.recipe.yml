@@ -20,7 +20,7 @@ description: |
 
   Un SEUL nom par site (`server_name`) ; deux sites sur un même serveur :
   donnez à chacun sa `root`. Les pages se déposent dans `root`
-  (défaut `/usr/local/www/{{ hostname }}`, propriétaire `deploy:www`) ; tant
+  (ex. `/usr/local/www/{{ hostname }}`, propriétaire `deploy:www`) ; tant
   qu'`index.html` n'existe pas, une page de test (« à supprimer ») est posée,
   et un `index.html` existant n'est JAMAIS modifié (beryl >= 0.6.26).
 
@@ -37,7 +37,7 @@ requires:
 parameters:
   http2:
     type: string
-    default: ""
+    suggested: ""
     description: |
       Directive HTTP/2 du site, posée TELLE QUELLE dans le bloc `server`. Vide
       par défaut : le nginx-lite OFFICIEL n'a pas le module HTTP/2, et même
@@ -45,22 +45,22 @@ parameters:
       maison qui l'a (recette privée `nginx-lite-<maison>`) : `http2: "http2 on;"`.
   owner:
     type: string
-    default: "deploy:www"
+    suggested: "deploy:www"
     description: Propriétaire de la racine du site (user ou user:group).
   root:
     type: string
-    default: "/usr/local/www/{{ hostname }}"
+    suggested: "/usr/local/www/{{ hostname }}"
     description: Dossier servi (les pages du site).
   server_extra:
     type: string
-    default: ""
+    suggested: ""
     description: |
       Directives ajoutées TELLES QUELLES dans le bloc `server` du site (ex. un
       `location` propre à ce serveur). Renseignées dans le host.yml, elles
       survivent aux apply ; elles ne doivent pas contenir de `{{ }}`.
   server_name:
     type: string
-    default: "{{ fqdn }}"
+    suggested: "{{ fqdn }}"
     description: Nom DNS du site (un seul) — aussi le nom du certificat.
 steps:
   - directory:

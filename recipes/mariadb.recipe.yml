@@ -1,12 +1,12 @@
 recipe: mariadb
 description: |
   Installe et démarre un serveur MariaDB. `version` = numéro de version
-  FreeBSD (ex. `114`, `1011`) ou `latest` (défaut, résolu sur la vraie
-  version — l'encodage FreeBSD sans point piège un tri des noms). Par
-  défaut installe `server` ET `client` ; `only: server` (ou `client`)
+  FreeBSD (ex. `114`, `1011`) ou `latest` (résolu sur la vraie
+  version — l'encodage FreeBSD sans point piège un tri des noms). `only: ""`
+  installe `server` ET `client` ; `only: server` (ou `client`)
   pour restreindre. MariaDB s'auto-initialise au premier start.
 
-  EMPLACEMENT DE LA BASE — `datadir` (défaut `/var/db/mysql`, celui du
+  EMPLACEMENT DE LA BASE — `datadir` (`/var/db/mysql` : celui du
   port) est posé dans `mysql_dbdir` (rc.conf), que le script rc.d passe à
   `mariadbd-safe --datadir` et à `mariadb-install-db`. Ex. :
       apply_recipes:
@@ -31,19 +31,19 @@ description: |
 parameters:
   version:
     type: string
-    default: latest
+    suggested: latest
     description: Numéro de version FreeBSD (ex. 114) ou `latest`.
   only:
     type: string
-    default: ""
+    suggested: ""
     description: "`server` ou `client` pour restreindre ; vide = les deux."
   datadir:
     type: string
-    default: /var/db/mysql
+    suggested: /var/db/mysql
     description: Dossier de la base (`mysql_dbdir`), ex. `/home/mysql`.
   dataset:
     type: string
-    default: ""
+    suggested: ""
     description: "Dataset ZFS à créer et monter sur `datadir` (ex. `zroot/mysql`) ; vide = simple dossier."
 steps:
   - pkg-versioned:

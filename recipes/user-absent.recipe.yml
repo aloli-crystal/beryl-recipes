@@ -18,7 +18,7 @@ systems: [freebsd, linux]
 parameters:
   name:
     type: string
-    default: ""
+    suggested: ""
     description: Compte à supprimer (obligatoire).
 steps:
   - command:

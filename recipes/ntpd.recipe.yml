@@ -23,7 +23,7 @@ description: |
 parameters:
   pool:
     type: string
-    default: 0.freebsd.pool.ntp.org
+    suggested: 0.freebsd.pool.ntp.org
     description: "Pool NTP de la ligne `pool` de /etc/ntp.conf (ex. fr.pool.ntp.org)."
 steps:
   - line-in-file:

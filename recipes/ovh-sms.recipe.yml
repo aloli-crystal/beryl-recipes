@@ -37,21 +37,21 @@ description: |
 parameters:
   endpoint:
     type: string
-    default: "https://eu.api.ovh.com/1.0"
+    suggested: "https://eu.api.ovh.com/1.0"
     description: Point d'entrée de l'API OVH.
   sender:
     type: string
-    default: ""
+    suggested: ""
     from_env: OVH_SMS_SENDER
     description: Expéditeur DÉCLARÉ et validé dans le service SMS OVH (sans lui, OVH envoie depuis un numéro court, non livré chez tous les opérateurs). Défaut = coffre.
   service:
     type: string
-    default: ""
+    suggested: ""
     from_env: OVH_SMS_SERVICE
     description: Nom du service SMS OVH (sms-xx00000-1). Défaut = coffre.
   to:
     type: string
-    default: ""
+    suggested: ""
     from_env: OVH_SMS_TO
     description: Destinataires, format international, séparés par des virgules. Défaut = coffre.
 steps:

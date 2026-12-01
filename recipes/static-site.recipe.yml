@@ -13,7 +13,7 @@ description: |
   L'en-tête `Server: nginx` reste (le retirer exige le module headers-more,
   absent de nginx-lite).
 
-  Les pages se déposent dans `root` (défaut `/usr/local/www/{{ hostname }}`,
+  Les pages se déposent dans `root` (ex. `/usr/local/www/{{ hostname }}`,
   propriétaire `deploy:www`) : `index.html` y est servi par défaut. Tant
   qu'il n'existe pas, une PAGE DE TEST est posée (« fichier de test, à
   supprimer ») ; un `index.html` existant n'est JAMAIS modifié
@@ -34,26 +34,26 @@ requires:
 parameters:
   owner:
     type: string
-    default: "deploy:www"
+    suggested: "deploy:www"
     description: Propriétaire de la racine du site (user ou user:group).
   root:
     type: string
-    default: "/usr/local/www/{{ hostname }}"
+    suggested: "/usr/local/www/{{ hostname }}"
     description: Dossier servi (les pages du site).
   server_extra:
     type: string
-    default: ""
+    suggested: ""
     description: |
       Directives ajoutées TELLES QUELLES dans le bloc `server` du site (ex. un
       `location` propre à ce serveur). Renseignées dans le host.yml, elles
       survivent aux apply ; elles ne doivent pas contenir de `{{ }}`.
   server_aliases:
     type: string
-    default: ""
+    suggested: ""
     description: Noms DNS secondaires du site, séparés par des espaces.
   server_name:
     type: string
-    default: "{{ fqdn }}"
+    suggested: "{{ fqdn }}"
     description: Nom DNS principal du site (nomme aussi conf.d/<nom>.conf).
 steps:
   - directory:

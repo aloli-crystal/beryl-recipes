@@ -8,11 +8,11 @@ description: |
 parameters:
   version:
     type: string
-    default: "0.3.9"
+    suggested: "0.3.9"
     description: Version de release chruby.
   user:
     type: string
-    default: deploy
+    suggested: deploy
     description: Utilisateur cible pour l'intégration shell.
 steps:
   - make-install:

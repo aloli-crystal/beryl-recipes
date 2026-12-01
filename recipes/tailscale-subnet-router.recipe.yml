@@ -28,7 +28,7 @@ requires:
 parameters:
   routes:
     type: string
-    default: ""
+    suggested: ""
     description: CIDR du/des LAN à annoncer (ex. "192.168.1.0/24,10.0.0.0/24"). Obligatoire.
 steps:
   - ip-forward:

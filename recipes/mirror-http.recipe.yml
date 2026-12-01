@@ -2,8 +2,8 @@ recipe: mirror-http
 description: |
   Socle des MIROIRS d'un bastion (`distfiles-mirror`, `pkg-cache`) : un
   dataset ZFS dédié (`dataset`, monté sur `root`) servi en HTTP, en lecture
-  seule, sur le RÉSEAU PRIVÉ uniquement (IP vRack du host), chaque miroir
-  dans son sous-dossier (ex. `<root>/distfiles`).
+  seule, sur une seule adresse (`listen`, l'IP vRack sur un vRack), chaque
+  miroir dans son sous-dossier (ex. `<root>/distfiles`).
 
   D'autres recettes ajoutent leurs `location` à ce serveur (même adresse,
   mêmes verrous pf) par un fichier dans `/usr/local/etc/nginx/mirror.d/`
@@ -14,32 +14,48 @@ description: |
   bases ClamAV signées, sources des ports). Ni sauvegardes, ni journaux, ni
   secrets.
 
-  Réseau : nginx écoute sur `{{ vrack_ip }}:80` pour le miroir ; le socle
+  Réseau : nginx écoute sur `<listen>:80` pour le miroir ; le socle
   nginx-lite ouvre aussi :80 (ACME, redirection) et :443 (poignée refusée)
   sur toutes les adresses. pf ne laisse donc passer 80/443 QUE depuis
-  `allow_from` (et la boucle locale) : rien de nouveau n'est exposé sur
-  l'IP publique. pf reste par ailleurs « tout permis » (SSH, Tang… ne
-  bougent pas).
+  `allow_from` (et la boucle locale) : rien de nouveau n'est exposé au-delà.
+  pf reste par ailleurs « tout permis » (SSH, Tang… ne bougent pas).
+
+  Aucun défaut : chaque paramètre est écrit dans la fiche, y compris quand
+  la recette n'est tirée que par le `requires` de `distfiles-mirror` ou de
+  `pkg-cache` (la déclarer alors dans `apply_recipes`). Sur un vRack :
+
+    apply_recipes:
+      - mirror-http: { allow_from: "{{ vrack_subnet }}", dataset: zdata/mirror, listen: "{{ vrack_ip }}", root: /data/mirror }
+
+  SANS vRack (serveur joint par Internet) : `listen` = l'IP publique et
+  `allow_from` = les seules adresses des clients, jamais un réseau large
+  (le miroir reste en HTTP ; pkg vérifie quand même les signatures) :
+
+    apply_recipes:
+      - mirror-http: { allow_from: 203.0.113.7/32, dataset: zdata/mirror, listen: "{{ public_ip }}", root: /data/mirror }
 
   ⚠️ Pas sur un serveur qui publie un site en 80/443 (le bloc pf le
   couperait), ni sur un serveur qui possède `/etc/pf.conf` en entier
   (`firewall-pf`, `sshd-vrack-only`).
-requires_vrack: true
+# vrack-interface : écartée par `beryl sync` sur un serveur sans vRack.
 requires:
   - nginx-lite
   - vrack-interface
 parameters:
   allow_from:
     type: string
-    default: "{{ vrack_subnet }}"
-    description: Réseau (IPv4, CIDR) autorisé à lire les miroirs — le vRack.
+    suggested: "{{ vrack_subnet }}"
+    description: Réseau (IPv4, CIDR) autorisé à lire les miroirs — sur un vRack, `{{ vrack_subnet }}` ; sans vRack, les adresses des clients (/32).
   dataset:
     type: string
-    default: zdata/mirror
+    suggested: zdata/mirror
     description: Dataset ZFS des miroirs (créé avec ses parents, hérite du montage du pool).
+  listen:
+    type: string
+    description: Seule adresse IPv4 où nginx sert les miroirs — sur un vRack, `{{ vrack_ip }}` ; sans vRack, `{{ public_ip }}`.
   root:
     type: string
-    default: /data/mirror
+    suggested: /data/mirror
     description: Point de montage de `dataset` (racine servie par nginx).
 steps:
   - command:
@@ -57,7 +73,7 @@ steps:
         # Géré par beryl (recette mirror-http). Seul serveur sur cette
         # adresse, donc aussi son serveur par défaut.
         server {
-            listen      {{ vrack_ip }}:80;
+            listen      {{ listen }}:80;
             server_name _;
 
             root      {{ root }};

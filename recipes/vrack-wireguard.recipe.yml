@@ -1,0 +1,178 @@
+recipe: vrack-wireguard
+description: |
+  Réseau privé IMITÉ par un tunnel WireGuard, pour des serveurs sans vRack
+  d'OVH (ex. GAME-1) : chaque host du même `vrack.name` est un pair des
+  autres (maillage), joint par son IP publique ; dans le tunnel, il porte
+  son IP vRack. Toutes les recettes du vRack (`tang-server`,
+  `tang-client`, `unbound-vrack`, `vrack-resolver`, `clamav-vrack`,
+  `pkg-cache`…) y fonctionnent à l'identique ; `beryl sync` écarte
+  `vrack-interface` (pas d'interface physique) et `beryl vrack` n'a rien à
+  faire chez OVH.
+
+  Fiches (bloc `vrack:` du groupe et de chaque host) :
+
+    # <groupe>/_defaults.yml : un vRack distinct du vrai (nom, réseau, zone)
+    vrack:
+      name: essais-wg
+      subnet: 10.42.0.0/24
+      transport: wireguard
+      zone: essais.internal
+    apply_recipes:
+      - vrack-wireguard:
+          address: "{{ vrack_ip }}/{{ vrack_prefix_len }}"
+          allow_from: "{{ vrack_wireguard_peer_ips }}"
+          conf_dir: /etc/wireguard
+          iface: wg0
+          listen_port: "{{ vrack_wireguard_port }}"
+          peers: "{{ vrack_wireguard_peers }}"
+
+  Aucun défaut : chaque paramètre est écrit dans la fiche ; les variables
+  `vrack_*` sont calculées par `beryl sync` depuis les blocs `vrack:` des
+  fiches du même vRack.
+
+    # <host>.host.yml
+    vrack:
+      ip: 10.42.0.2
+      wireguard_public_key: "…="   # affichée par cette recette au 1er sync
+
+  Clé PRIVÉE générée SUR le serveur (`wg genkey`, `key_file`, 0600), jamais
+  copiée ailleurs ; la clé PUBLIQUE est affichée à chaque sync, à reporter
+  dans `vrack.wireguard_public_key` de la fiche. Mise en route d'un maillage
+  neuf : `sync` de chaque host (clés créées), clés reportées dans les
+  fiches, puis `sync` de chacun à nouveau (pairs posés).
+
+  DÉMARRAGE AVANT LE DÉVERROUILLAGE : sur un zroot chiffré (`profile:
+  standard`), /usr/local/etc reste fermé jusqu'au déverrouillage — or le
+  Tang se joint par ce tunnel. Configuration et clé sont donc dans
+  `conf_dir` (/etc/wireguard, sur `/`, en clair) et le tunnel est monté
+  par /etc/rc.d/vrack_wireguard, juste après le réseau, AVANT `clevis_zfs`
+  (recette `tang-client`). wg-quick et bash (paquet `wireguard-tools`)
+  sont dans /usr/local/bin, en clair.
+
+  SÉCURITÉ : la clé privée est en clair sur `/`. Un disque volé donne la
+  clé du tunnel ; pf n'ouvre donc le port WireGuard qu'aux IP publiques des
+  pairs (`allow_from`), comme le vrai vRack n'est joignable que des
+  serveurs rattachés : la clé seule ne suffit pas à joindre un Tang.
+  pf reste par ailleurs « tout permis ». ⚠️ Pas sur un serveur qui possède
+  `/etc/pf.conf` en entier (`firewall-pf`, `sshd-vrack-only`) : y ouvrir le
+  port à la main.
+requires_vrack: true
+parameters:
+  address:
+    type: string
+    suggested: "{{ vrack_ip }}/{{ vrack_prefix_len }}"
+    description: Adresse du host dans le tunnel (CIDR) — son IP vRack et le préfixe de `vrack.subnet`.
+  allow_from:
+    type: string
+    suggested: "{{ vrack_wireguard_peer_ips }}"
+    description: Adresses (pf) autorisées à joindre le port WireGuard — les IP publiques des pairs, en liste `{ a b }`.
+  conf_dir:
+    type: string
+    suggested: /etc/wireguard
+    description: Dossier de la configuration et de la clé, EN CLAIR (lu avant le déverrouillage).
+  iface:
+    type: string
+    suggested: wg0
+    description: Interface WireGuard (nom du fichier `<conf_dir>/<iface>.conf`).
+  listen_port:
+    type: string
+    suggested: "{{ vrack_wireguard_port }}"
+    description: Port UDP d'écoute — `{{ vrack_wireguard_port }}` (`vrack.wireguard_port` de la fiche).
+  peers:
+    type: string
+    suggested: "{{ vrack_wireguard_peers }}"
+    description: Blocs `[Peer]` (format wg-quick) — les autres hosts du même vRack, calculés depuis les fiches.
+steps:
+  - pkg-install:
+      packages: [wireguard-tools]
+  - directory:
+      path: "{{ conf_dir }}"
+      owner: "root:wheel"
+      mode: "0700"
+  # Clé privée créée une fois, sur le serveur ; la publique est affichée
+  # (relecture plus tard : `wg pubkey < <conf_dir>/<iface>.key`).
+  - command:
+      run: |
+        set -e
+        umask 077
+        wg genkey > "{{ conf_dir }}/{{ iface }}.key"
+        echo "vrack-wireguard : clé publique de {{ hostname }} : $(wg pubkey < '{{ conf_dir }}/{{ iface }}.key') → vrack.wireguard_public_key de la fiche"
+      unless: 'test -s "{{ conf_dir }}/{{ iface }}.key"'
+      show_output: true
+  # Sans clé privée dans le fichier (elle est lue par PostUp) : la
+  # configuration ne contient aucun secret.
+  - file-write:
+      path: "{{ conf_dir }}/{{ iface }}.conf"
+      mode: "0600"
+      content: |
+        # Géré par beryl (recette vrack-wireguard). Édition manuelle écrasée.
+        [Interface]
+        Address = {{ address }}
+        ListenPort = {{ listen_port }}
+        PostUp = wg set %i private-key {{ conf_dir }}/{{ iface }}.key
+
+        {{ peers }}
+  - file-write:
+      path: /etc/rc.d/vrack_wireguard
+      mode: "0555"
+      content: |
+        #!/bin/sh
+        # Géré par beryl (recette vrack-wireguard) : tunnel du vRack imité,
+        # monté après le réseau et AVANT le déverrouillage par Tang.
+        #
+        # PROVIDE: vrack_wireguard
+        # REQUIRE: NETWORKING
+        # BEFORE: clevis_zfs
+        # KEYWORD: shutdown
+
+        . /etc/rc.subr
+
+        name=vrack_wireguard
+        rcvar=vrack_wireguard_enable
+        start_cmd="${name}_start"
+        stop_cmd="${name}_stop"
+        status_cmd="${name}_status"
+        extra_commands="status"
+
+        load_rc_config $name
+        : ${vrack_wireguard_enable:="NO"}
+        : ${vrack_wireguard_conf:="{{ conf_dir }}/{{ iface }}.conf"}
+        : ${vrack_wireguard_iface:="{{ iface }}"}
+
+        export PATH="/usr/local/bin:/usr/local/sbin:$PATH"
+
+        vrack_wireguard_start() {
+            ifconfig "$vrack_wireguard_iface" >/dev/null 2>&1 && return 0
+            wg-quick up "$vrack_wireguard_conf"
+        }
+
+        vrack_wireguard_stop() {
+            ifconfig "$vrack_wireguard_iface" >/dev/null 2>&1 || return 0
+            wg-quick down "$vrack_wireguard_conf"
+        }
+
+        vrack_wireguard_status() {
+            wg show "$vrack_wireguard_iface"
+        }
+
+        run_rc_command "$1"
+  - service-enable:
+      name: vrack_wireguard
+  # Configuration changée : tunnel remonté (down + up).
+  - command:
+      run: "service vrack_wireguard stop; service vrack_wireguard start"
+      if_changed: true
+  - command:
+      run: "service vrack_wireguard start"
+      unless: "ifconfig {{ iface }} >/dev/null 2>&1"
+  # pf : module chargé AVANT les règles. Port WireGuard aux seuls pairs.
+  - command:
+      run: "kldload -n pf"
+      unless: "kldstat -q -m pf"
+  - pf-rule:
+      rule: "pass in quick inet proto udp from {{ allow_from }} to port {{ listen_port }}"
+  - pf-rule:
+      rule: "block in quick proto udp to port {{ listen_port }}"
+  - service-enable:
+      name: pf
+      start: true

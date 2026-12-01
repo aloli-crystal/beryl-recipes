@@ -15,7 +15,7 @@ positional: packages
 parameters:
   packages:
     type: string
-    default: ""
+    suggested: ""
     description: Paquet (ou liste de paquets) à supprimer.
 steps:
   - pkg-remove:

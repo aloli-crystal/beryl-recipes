@@ -1,7 +1,8 @@
 recipe: clamav-vrack
 description: |
-  Antivirus PARTAGÉ sur le réseau privé : le démon clamd d'un bastion (base
-  en mémoire, à jour par freshclam) écoute en TCP sur l'IP vRack ; les
+  Antivirus PARTAGÉ : le démon clamd d'un bastion (base en mémoire, à jour
+  par freshclam) écoute en TCP sur une seule adresse (`listen`, l'IP vRack
+  sur un vRack) ; les
   applications des autres serveurs lui envoient le fichier à vérifier
   (protocole INSTREAM, le fichier est transmis, pas de partage de disque)
   et reçoivent `OK` ou `FOUND`. Les serveurs d'application n'ont ni clamd
@@ -13,8 +14,19 @@ description: |
   suivant.
 
   SÉCURITÉ : un clamd TCP ouvert peut être saturé ou sondé. Deux verrous :
-  `TCPAddr` = l'IP vRack SEULE (posé avant `TCPSocket`, clamd n'écoute
-  jamais toutes les adresses) et pf n'ouvre 3310 qu'à `allow_from`.
+  `TCPAddr` = l'adresse `listen` SEULE (posé avant `TCPSocket`, clamd
+  n'écoute jamais toutes les adresses) et pf n'ouvre 3310 qu'à `allow_from`.
+
+  Aucun défaut : chaque paramètre est écrit dans la fiche. Sur un vRack :
+
+    apply_recipes:
+      - clamav-vrack: { allow_from: "{{ vrack_subnet }}", listen: "{{ vrack_ip }}", stream_max_length: 100M }
+
+  SANS vRack (serveur joint par Internet) : `listen` = l'IP publique et
+  `allow_from` = les seules adresses des clients, jamais un réseau large :
+
+    apply_recipes:
+      - clamav-vrack: { allow_from: 203.0.113.7/32, listen: "{{ public_ip }}", stream_max_length: 100M }
 
   Taille maximale d'un fichier transmis : `stream_max_length` (clamd refuse
   au-delà — l'application doit traiter ce refus).
@@ -22,7 +34,7 @@ description: |
   Sur un bastion qui avait `clamav-mirror` (miroir des bases pour des clamd
   locaux, remplacé par cette recette) : son contrôle monit et ses bases
   sont retirés.
-requires_vrack: true
+# vrack-interface : écartée par `beryl sync` sur un serveur sans vRack.
 requires:
   - clamav
   - monit
@@ -30,29 +42,32 @@ requires:
 parameters:
   allow_from:
     type: string
-    default: "{{ vrack_subnet }}"
-    description: Réseau (IPv4, CIDR) autorisé à faire vérifier des fichiers — le vRack.
+    suggested: "{{ vrack_subnet }}"
+    description: Réseau (IPv4, CIDR) autorisé à faire vérifier des fichiers — sur un vRack, `{{ vrack_subnet }}` ; sans vRack, les adresses des clients (/32).
+  listen:
+    type: string
+    description: Seule adresse IPv4 où clamd écoute — sur un vRack, `{{ vrack_ip }}` ; sans vRack, `{{ public_ip }}`.
   stream_max_length:
     type: string
-    default: 100M
+    suggested: 100M
     description: Taille maximale d'un fichier transmis (directive clamd StreamMaxLength).
 steps:
   # TCPAddr d'abord → clamd n'écoute JAMAIS toutes les adresses.
-  - clamd-config-set: { key: TCPAddr, value: "{{ vrack_ip }}" }
+  - clamd-config-set: { key: TCPAddr, value: "{{ listen }}" }
   - clamd-config-set: { key: TCPSocket, value: "3310" }
   - clamd-config-set: { key: StreamMaxLength, value: "{{ stream_max_length }}" }
-  # pf : module chargé AVANT les règles. 3310 seulement depuis le vRack.
+  # pf : module chargé AVANT les règles. 3310 seulement depuis `allow_from`.
   - command:
       run: "kldload -n pf"
       unless: "kldstat -q -m pf"
   - pf-rule:
-      rule: "pass in quick inet proto tcp from {{ allow_from }} to {{ vrack_ip }} port 3310"
+      rule: "pass in quick inet proto tcp from {{ allow_from }} to {{ listen }} port 3310"
   - pf-rule:
       rule: "block in quick proto tcp to port 3310"
   - service-enable:
       name: pf
       start: true
-  # Supervision : démon relancé, alerte s'il ne répond plus sur le vRack.
+  # Supervision : démon relancé, alerte s'il ne répond plus sur `listen`.
   - file-write:
       path: /usr/local/etc/monit.d/clamav-vrack.conf
       mode: "0600"
@@ -61,7 +76,7 @@ steps:
         check process clamd matching "/usr/local/sbin/clamd"
           start program = "/usr/sbin/service clamav_clamd start"
           stop program  = "/usr/sbin/service clamav_clamd stop"
-          if failed host {{ vrack_ip }} port 3310 type tcp for 3 cycles then restart
+          if failed host {{ listen }} port 3310 type tcp for 3 cycles then restart
           if 3 restarts within 5 cycles then unmonitor
         check process freshclam matching "/usr/local/bin/freshclam"
           start program = "/usr/sbin/service clamav_freshclam start"
