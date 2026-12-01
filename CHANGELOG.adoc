@@ -14,6 +14,14 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.102 (1er décembre 2026)
+
+=== Modifié
+
+* `pkg-autoremove` — l'essai à blanc liste les feuilles que la première
+  passe retirerait (option `preview:` de `command`, beryl 0.6.207), au lieu
+  de dire seulement qu'il y a des orphelins.
+
 == 0.0.101 (1er décembre 2026)
 
 === Ajouté

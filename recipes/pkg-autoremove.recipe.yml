@@ -20,9 +20,13 @@ description: |
   `FreeBSD-*`. Un retrait ne peut alors rien entraîner d'autre (pas de
   dépendance inverse) ; chaque passe libère la suivante (un orphelin de
   l'orphelin). Un paquet installé explicitement (par une recette ou à la
-  main) n'est jamais touché. L'essai à blanc dit seulement s'il y a des
-  orphelins ; leur liste : `pkg query -e '%a == 1 && %#r == 0' %n` sur le
-  serveur.
+  main) n'est jamais touché.
+
+  ESSAI À BLANC : la liste des feuilles retirées à la première passe
+  (« aperçu (n) : … », beryl 0.6.207 et suivants) ; les passes suivantes
+  peuvent en retirer d'autres (dépendances de ces feuilles). Le serveur
+  n'ayant pas bougé, les orphelins que laisserait un `pkg-remove` du même
+  passage n'y figurent pas.
 
   Étape `deferred` : jouée une seule fois, après toutes les recettes de
   l'apply (donc après chaque `pkg-remove`), et aussi après un échec.
@@ -34,5 +38,6 @@ steps:
         [ -n "$leaves" ] && [ $i -lt 30 ]; do
         pkg delete -y $leaves || exit 1; i=$((i + 1)); done
       unless: "[ -z \"$(pkg query -e '%a == 1 && %#r == 0' %n | grep -v '^FreeBSD-')\" ]"
+      preview: "pkg query -e '%a == 1 && %#r == 0' %n | grep -v '^FreeBSD-'"
       show_output: true
       deferred: true
