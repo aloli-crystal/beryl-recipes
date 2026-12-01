@@ -159,8 +159,8 @@ steps:
   - service-enable:
       name: vrack_wireguard
   # Configuration changée : tunnel remonté (down + up).
-  - command:
-      run: "service vrack_wireguard stop; service vrack_wireguard start"
+  - service-restart:
+      name: vrack_wireguard
       if_changed: true
   - command:
       run: "service vrack_wireguard start"

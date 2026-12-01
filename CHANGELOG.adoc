@@ -14,6 +14,16 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.104 (1er décembre 2026)
+
+=== Corrigé
+
+* `vrack-wireguard` — tunnel remonté après un changement de configuration
+  par `service-restart` (`if_changed: true`) au lieu d'une étape `command`
+  sans garde `unless`, refusée par la primitive : le premier `sync`
+  échouait sur sa dernière étape (« paramètre `unless` obligatoire et
+  manquant pour la primitive `command` »).
+
 == 0.0.103 (1er décembre 2026)
 
 === Modifié
