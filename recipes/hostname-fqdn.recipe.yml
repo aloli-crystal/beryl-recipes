@@ -1,0 +1,24 @@
+recipe: hostname-fqdn
+description: |
+  Nom d'hôte complet (FQDN) dans /etc/rc.conf et dans le noyau : `hostname`
+  rend `ah.quimeo.net`, plus seulement `ah`.
+
+  POURQUOI : FreeBSD n'ajoute jamais le domaine. `hostname` affiche la valeur
+  de `hostname=` de rc.conf telle quelle, et rc.conf(5) y attend le nom
+  complet. Le nom court reste disponible par `hostname -s`.
+
+  PASSAGÈRE : rattrapage des serveurs installés avant beryl 0.6.200, dont
+  le bootstrap posait le nom court. Depuis, `beryl bootstrap` écrit le nom
+  complet. À lancer une fois par serveur (`beryl sync <hôte> hostname-fqdn`),
+  pas à mettre dans `apply_recipes`. À retirer une fois tout le parc passé.
+
+  Le nom est posé à chaud (`hostname <fqdn>`), sans redémarrage. Les
+  services déjà lancés gardent l'ancien nom jusqu'à leur prochain
+  redémarrage (syslogd, sendmail/dma, monit…).
+steps:
+  - sysrc-set:
+      key: hostname
+      value: "{{ fqdn }}"
+  - command:
+      run: "hostname {{ fqdn }}"
+      unless: "test \"$(hostname)\" = {{ fqdn }}"
