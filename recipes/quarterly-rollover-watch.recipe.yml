@@ -17,6 +17,11 @@ description: |
 
   Réseau : le contrôle interroge `git.freebsd.org`, déjà joint par poudriere pour
   son arbre `git+https`. `requires: monit` pour l'acheminement de l'alerte.
+
+  SUPPRIMABLE : `state: absent`, puis `beryl sync` → script et contrôle monit
+  retirés, monit rechargé. Utile depuis que poudriere-build suit seul la
+  branche trimestrielle (recalculée à chaque build) : le veilleur n'a plus
+  rien à signaler. Demande beryl ≥ 0.6.220 (options d'étape `if_eq`).
 requires:
   - monit
 parameters:
@@ -28,9 +33,24 @@ parameters:
     type: string
     suggested: /usr/local/poudriere/ports/default
     description: Arbre de ports poudriere à surveiller.
+  state:
+    type: string
+    suggested: present
+    description: "`present` (veilleur posé) ou `absent` (script et contrôle monit retirés)."
 steps:
+  - command:
+      run: "echo 'quarterly-rollover-watch : state « {{ state }} » inconnu (present ou absent)' >&2; exit 1"
+      unless: "false"
+      unless_eq: ["{{ state }}", present, absent]
+  - file-absent:
+      path: /usr/local/etc/monit.d/quarterly-rollover.conf
+      if_eq: ["{{ state }}", absent]
+  - file-absent:
+      path: /usr/local/sbin/beryl-quarterly-rollover-check
+      if_eq: ["{{ state }}", absent]
   - file-write:
       path: /usr/local/sbin/beryl-quarterly-rollover-check
+      if_eq: ["{{ state }}", present]
       mode: "0755"
       owner: "root:wheel"
       content: |
@@ -56,6 +76,7 @@ steps:
         exit 0
   - file-write:
       path: /usr/local/etc/monit.d/quarterly-rollover.conf
+      if_eq: ["{{ state }}", present]
       mode: "0644"
       owner: "root:wheel"
       content: |
@@ -63,7 +84,7 @@ steps:
         check program quarterly-rollover with path "/usr/local/sbin/beryl-quarterly-rollover-check {{ ports_dir }}"
           every "{{ check_schedule }}"
           if status != 0 then alert
-  # monit relit sa conf → prend en compte le nouveau check tout de suite.
+  # monit relit sa conf → prend en compte le check posé ou retiré tout de suite.
   - service-reload:
       name: monit
       if_changed: true
