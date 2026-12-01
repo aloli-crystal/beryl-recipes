@@ -17,8 +17,10 @@ parameters:
     type: string
     suggested: gentoo
     description: >
-      Thème oh-my-zsh. Défaut `gentoo` : invite sur une lignes affichant
-      user@hostname → on sait toujours sur quel serveur on est.
+      Thème oh-my-zsh (`gentoo` : invite sur une ligne affichant
+      user@hostname → on sait toujours sur quel serveur on est). Pour les
+      comptes `shell: oh-my-zsh`, s'écrit une fois dans la fiche :
+      `- oh-my-zsh: { theme: gentoo }` (en général au niveau société).
 requires:
   - git-lite
 steps:

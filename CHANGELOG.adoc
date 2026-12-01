@@ -14,6 +14,14 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.100 (1er décembre 2026)
+
+=== Modifié
+
+* `oh-my-zsh` — description de `theme` : il s'écrit dans la fiche
+  (`- oh-my-zsh: { theme: gentoo }`), qui le passe aux comptes
+  `shell: oh-my-zsh` (beryl 0.6.204).
+
 == 0.0.99 (1er décembre 2026)
 
 === Retiré
