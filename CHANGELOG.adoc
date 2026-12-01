@@ -14,6 +14,18 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.103 (1er décembre 2026)
+
+=== Modifié
+
+* `poudriere-bench` — la recette ne nomme plus aucun port : le banc suit
+  la branche de base (`base_branch`, `main`) d'un fork de freebsd-ports et
+  essaie seul, à chaque passage planifié (`schedule`), les ports modifiés
+  par chacune des autres branches : `portlint` (paquet installé par la
+  recette), puis `testport` de toutes leurs variantes ; une branche n'est
+  réessayée que si elle a bougé. Paramètres `origins` et `ports_branch`
+  retirés (beryl 0.6.210, primitive `poudriere-testport`).
+
 == 0.0.102 (1er décembre 2026)
 
 === Modifié
@@ -31,7 +43,7 @@ Versionnage par tags git aligné sur les jalons beryl :
   sur une ou plusieurs versions de FreeBSD, isolé sous le nom
   `bench_<name>` ; relancé quand la branche ou la fiche change, retiré par
   `state: absent`. `poudriere.conf` posé seulement s'il manque (beryl
-  0.6.206, primitive `poudriere-testport`).
+  0.6.210, primitive `poudriere-testport`).
 
 == 0.0.100 (1er décembre 2026)
 
