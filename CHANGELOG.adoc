@@ -14,6 +14,13 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.99 (1er décembre 2026)
+
+=== Retiré
+
+* `hostname-fqdn` — le nom d'hôte complet est posé par `beryl sync`
+  lui-même (phase intégrée, beryl 0.6.203), déduit du fichier de la fiche.
+
 == 0.0.98 (1er décembre 2026)
 
 === Modifié
