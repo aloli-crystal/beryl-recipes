@@ -14,6 +14,17 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.106 (1er décembre 2026)
+
+=== Modifié
+
+* `vrack-wireguard` — le script rc ping chaque pair (IP du tunnel) juste
+  après `wg-quick up` : chaque serveur ouvre lui-même la poignée de main.
+  PROVISOIRE : un filtre en amont chez OVH, invisible dans l'API, retient
+  l'UDP entrant non sollicité vers un GAME-1 (too) ; ticket en cours, à
+  retirer si OVH lève le filtre. Le script changé remonte le tunnel au
+  prochain `sync` (`service-restart`, `if_changed`).
+
 == 0.0.105 (1er décembre 2026)
 
 === Modifié
