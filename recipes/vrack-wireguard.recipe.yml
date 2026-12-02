@@ -49,12 +49,11 @@ description: |
   (recette `tang-client`). wg-quick et bash (paquet `wireguard-tools`)
   sont dans /usr/local/bin, en clair.
 
-  POIGNÉE DE MAIN AU DÉMARRAGE (PROVISOIRE, ticket OVH en cours) : une
-  fois le tunnel monté, le script rc ping chaque pair, pour que chaque
-  serveur ouvre lui-même l'échange. Un filtre en amont chez OVH, absent
-  de l'API, retient l'UDP entrant non sollicité vers un GAME-1 ; sans ce
-  ping, un serveur redémarré attendrait une poignée de main qui ne lui
-  parvient pas. À retirer si OVH lève le filtre.
+  SERVEUR « GAME » D'OVH : le mode pare-feu de la protection GAME, actif
+  par défaut, ne laisse entrer en UDP que les règles de jeu et les réponses
+  à un échange déjà ouvert ; la poignée de main lancée par le pair n'arrive
+  pas. Le couper avant le premier `sync` :
+  `beryl ovh-firewall <serveur> off --apply` (filtrage par pf).
 
   SÉCURITÉ : la clé privée est en clair sur `/`. Un disque volé donne la
   clé du tunnel ; pf n'ouvre donc le port WireGuard qu'aux IP publiques des
@@ -150,20 +149,7 @@ steps:
 
         vrack_wireguard_start() {
             ifconfig "$vrack_wireguard_iface" >/dev/null 2>&1 && return 0
-            wg-quick up "$vrack_wireguard_conf" || return 1
-            vrack_wireguard_kick
-        }
-
-        # Un ping vers chaque pair (IP du tunnel) : ce serveur ouvre LUI-MÊME
-        # la poignée de main, au lieu d'attendre celle du pair. PROVISOIRE
-        # (1er déc. 2026) : un filtre en amont chez OVH, invisible dans
-        # l'API, retient l'UDP entrant non sollicité vers un GAME-1 (seules
-        # passent les réponses à ce que le serveur a envoyé). Ticket OVH en
-        # cours ; à retirer si leur réponse lève le filtre.
-        vrack_wireguard_kick() {
-            for ip in $(wg show "$vrack_wireguard_iface" allowed-ips | tr '\t ' '\n\n' | sed -n 's|^\([0-9.]*\)/32$|\1|p'); do
-                ping -c 1 -t 2 "$ip" >/dev/null 2>&1 || true
-            done
+            wg-quick up "$vrack_wireguard_conf"
         }
 
         vrack_wireguard_stop() {

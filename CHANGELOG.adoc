@@ -14,6 +14,18 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.107 (2 décembre 2026)
+
+=== Modifié
+
+* `vrack-wireguard` — ping des pairs au démarrage RETIRÉ. Le filtre n'était
+  pas invisible : c'est le mode pare-feu de la protection GAME d'OVH, lu
+  par l'API (`firewallModeEnabled`), coupé par
+  `beryl ovh-firewall <serveur> off --apply`. La description le dit pour
+  tout serveur GAME. Redémarrage de l'essai validé (Tang déverrouille par
+  le tunnel). Le script changé remonte le tunnel au prochain `sync`
+  (`service-restart`, `if_changed`).
+
 == 0.0.106 (1er décembre 2026)
 
 === Modifié
