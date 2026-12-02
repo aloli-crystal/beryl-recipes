@@ -281,7 +281,7 @@ steps:
   # Démarrage reporté en fin d'apply : les recettes suivantes (vuln-fix-alert,
   # zfs-scrub…) posent leurs sondes dans monit.d/, et monit refuse de démarrer
   # sur une sonde invalide. Démarrer avant elles bloquait sur une sonde
-  # périmée que la suite de l'apply allait justement corriger (quimeo-twin).
+  # périmée que la suite de l'apply allait justement corriger (VM Linux).
   - service-enable:
       name: monit
       start: true

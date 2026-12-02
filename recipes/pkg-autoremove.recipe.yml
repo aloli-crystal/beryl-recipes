@@ -12,7 +12,7 @@ description: |
 
   JAMAIS un paquet du système de base (`FreeBSD-*`, pkgbase) : beaucoup y
   sont marqués « installés comme dépendance » des ensembles du système, et
-  `pkg autoremove` en retirait (FreeBSD-clibs-lib32 sur loulou, 23 oct.
+  `pkg autoremove` en retirait (FreeBSD-clibs-lib32 sur un serveur, 23 oct.
   2026). Le système de base relève de `beryl os-upgrade`.
 
   D'où des passes successives sur les FEUILLES : paquets installés comme

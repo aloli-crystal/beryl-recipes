@@ -301,7 +301,7 @@ Ajouter ces deux steps avant le step de deploy :
   run: |
     # Le serveur cible est joignable via son IP overlay 100.64.x.y,
     # OU via son FQDN s'il a un magic-DNS Headscale configuré.
-    ssh deploy@loulou 'sudo /usr/local/sbin/deploy.sh'
+    ssh deploy@app1.example 'sudo /usr/local/sbin/deploy.sh'
 ----
 
 À la fin du job, la VM GitHub Actions est détruite ; quelques

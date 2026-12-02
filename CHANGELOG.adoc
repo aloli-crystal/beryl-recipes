@@ -14,6 +14,15 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.108 (2 décembre 2026)
+
+=== Documentation
+
+* `journald-persistent`, `monit`, `netif-ipv6`, `pkg-autoremove`,
+  `doc/headscale-setup.adoc` et ce changelog — noms de serveurs réels
+  retirés des descriptions et commentaires (dépôt public). Aucune étape
+  changée.
+
 == 0.0.107 (2 décembre 2026)
 
 === Modifié
@@ -33,7 +42,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `vrack-wireguard` — le script rc ping chaque pair (IP du tunnel) juste
   après `wg-quick up` : chaque serveur ouvre lui-même la poignée de main.
   PROVISOIRE : un filtre en amont chez OVH, invisible dans l'API, retient
-  l'UDP entrant non sollicité vers un GAME-1 (too) ; ticket en cours, à
+  l'UDP entrant non sollicité vers un GAME-1 ; ticket en cours, à
   retirer si OVH lève le filtre. Le script changé remonte le tunnel au
   prochain `sync` (`service-restart`, `if_changed`).
 
@@ -395,7 +404,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `journald-persistent` — journal de systemd conservé d'un démarrage à
   l'autre (`Storage=persistent`, plafond `max_use`, défaut 500M). Une image
   cloud SUSE le garde en mémoire : après un redémarrage commandé de
-  l'extérieur (quimeo-twin, 2 nov. 2026 à 01h13), impossible de savoir qui
+  l'extérieur (VM Linux, 2 nov. 2026 à 01h13), impossible de savoir qui
   l'avait demandé.
 
 === Corrigé
@@ -403,7 +412,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `zypper-patch-timer` — l'étape `systemctl daemon-reload` n'avait pas de
   garde `unless` (obligatoire pour `command`) : elle échouait et arrêtait
   la recette avant `service-enable`. Le timer n'était donc jamais activé
-  (quimeo-twin, 30 oct. 2026). Garde : `NeedDaemonReload` des deux unités.
+  (VM Linux, 30 oct. 2026). Garde : `NeedDaemonReload` des deux unités.
 
 == 0.0.75 (2 novembre 2026)
 
@@ -412,7 +421,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `vuln-fix-alert` — un paquet n'est plus annoncé « corrigé » quand sa
   mise à jour est elle-même vulnérable (`pkg audit` de la nouvelle
   version). Une recompilation d'une branche sans suivi (`openssl111
-  1.1.1w_2 → 1.1.1w_3`, quimeo-twin-bsd) déclenchait une alerte dont la
+  1.1.1w_2 → 1.1.1w_3`, VM FreeBSD) déclenchait une alerte dont la
   commande ne corrigeait rien.
 
 === Modifié
@@ -420,7 +429,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `root-password-lock` — paramètre `users` (défaut `root toor`) : d'autres
   comptes à verrouiller, ex. `admin` d'une VM créée depuis l'image cloud
   de FreeBSD, que nuageinit laisse sans mot de passe (rapport « Checking
-  for passwordless accounts », quimeo-twin-bsd).
+  for passwordless accounts », VM FreeBSD).
 
 == 0.0.74 (30 octobre 2026)
 
@@ -490,7 +499,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `tang-server` — `extra_port` : port public (ex. 80) redirigé vers tangd
   (`rdr pass`) pour les seules adresses `allow_extra`, quand le pare-feu du
   client ne laisse pas sortir le port de Tang (8888 filtré en sortie chez
-  le client de quimeo-twin, 29 oct. 2026). Le port de tangd ne change pas.
+  le client d'une VM Linux, 29 oct. 2026). Le port de tangd ne change pas.
 
 == 0.0.68 (29 octobre 2026)
 
@@ -531,7 +540,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 
 * `monit` — `set pidfile /var/run/monit.pid` explicite : sous SUSE, monit
   visait `/run/monit/monit.pid`, dossier absent, et mourait au démarrage
-  (quimeo-twin). Sans effet sous FreeBSD (même chemin que son défaut).
+  (VM Linux). Sans effet sous FreeBSD (même chemin que son défaut).
 * `monit` — activation et démarrage reportés en fin d'apply (`deferred`) :
   monit démarrait avant que les recettes suivantes aient corrigé leurs
   sondes dans `monit.d/`, et mourait sur une sonde périmée.
@@ -580,7 +589,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 === Modifié
 
 * `oh-my-zsh` — jouée aussi sous Linux (SUSE) : le shell `oh-my-zsh` d'un
-  compte n'était pas posé sur une VM Linux (quimeo-twin). Seul le chemin de
+  compte n'était pas posé sur une VM Linux. Seul le chemin de
   zsh diffère (`/usr/bin/zsh` au lieu de `/usr/local/bin/zsh`), d'où une
   étape `user-shell` par système (`systems:`, beryl >= 0.6.139).
 * `git-lite` — jouée aussi sous Linux : installe `git-core` (git sans Perl
@@ -731,7 +740,7 @@ Versionnage par tags git aligné sur les jalons beryl :
 
 * `pkg-autoremove` — ne retire JAMAIS un paquet du système de base
   (`FreeBSD-*`) : `pkg autoremove` avait retiré FreeBSD-clibs-lib32 sur
-  loulou. Passes successives sur les feuilles (installés comme dépendance,
+  un serveur. Passes successives sur les feuilles (installés comme dépendance,
   plus rien ne les requiert, hors `FreeBSD-*`) : un retrait n'entraîne rien
   d'autre. Le système de base relève de `beryl os-upgrade` (beryl >= 0.6.80).
 
@@ -864,7 +873,7 @@ déclare les systèmes qu'elle gère (`systems:`, FreeBSD seul par défaut).
 * `nginx-lite` — la bascule de variante TÉLÉCHARGE le paquet demandé
   (`pkg fetch`) avant de retirer l'ancien nginx : un paquet introuvable
   (dépôt maison pas encore configuré) faisait échouer l'installation APRÈS la
-  suppression, laissant le serveur sans nginx (qwerty, 16 oct. 2026).
+  suppression, laissant le serveur sans nginx (16 oct. 2026).
 
 == 0.0.37 (16 octobre 2026)
 
@@ -923,8 +932,7 @@ déclare les systèmes qu'elle gère (`systems:`, FreeBSD seul par défaut).
 
 * `root-password-lock` — la commande tient sur UNE ligne (lignes du bloc
   `>-` au même niveau) : indentées, elles gardaient leurs retours à la ligne
-  et le shell de connexion csh refusait `sudo sh -c '…'` (« Unmatched ' »,
-  qwerty). Avec beryl >= 0.6.31, un script multi-ligne passe de toute façon ;
+  et le shell de connexion csh refusait `sudo sh -c '…'` (« Unmatched ' »). Avec beryl >= 0.6.31, un script multi-ligne passe de toute façon ;
   la recette reste sur une ligne pour fonctionner aussi avec un beryl plus
   ancien.
 
@@ -1009,7 +1017,7 @@ options `if_changed` / `deferred`, `requires:` en forme map).
   précédente de la recette a changé quelque chose. `monit` recharge désormais
   monit quand il réécrit `monitrc` (ce n'était pas fait). Évite les alertes
   « Monit instance changed » envoyées à chaque apply (2 par apply constatées
-  sur qwerty le 6 oct.).
+  le 6 oct.).
 * `acme` — conventions du port FreeBSD `security/acme.sh` : utilisateur
   `acme` (plus root), home `/var/db/acme/.acme.sh` (où le paquet relie les
   plugins DNS — corrige « Cannot find DNS API hook for: dns_ovh »),
@@ -1032,8 +1040,8 @@ options `if_changed` / `deferred`, `requires:` en forme map).
   (sinon `Include failed` à chaque démarrage tant que le dossier manque).
 * `zfs-scrub` — planification de la sonde santé au format cron
   (`check_schedule`, défaut `*/30 * * * *`, une fois par demi-heure) au lieu
-  de `every N cycles`, déprécié par monit 6.0 (avertissement constaté sur
-  qwerty le 6 oct.). Remplace le paramètre `check_cycles`.
+  de `every N cycles`, déprécié par monit 6.0 (avertissement constaté
+  le 6 oct.). Remplace le paramètre `check_cycles`.
 * `smtp-relay` — refaite selon les conventions du système de base : dma
   du système (MTA par défaut depuis FreeBSD 14) au lieu du paquet `dma`, dont
   `mailer.conf` pointait sur un `/usr/local/sbin/dma` inexistant (aucun

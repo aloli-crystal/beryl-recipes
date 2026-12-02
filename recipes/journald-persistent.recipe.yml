@@ -6,7 +6,7 @@ description: |
   POURQUOI : une image cloud SUSE garde le journal en mémoire seulement
   (`Storage=auto` sans /var/log/journal). Après un redémarrage, tout ce qui
   l'a précédé est perdu : impossible de savoir QUI a commandé l'arrêt
-  (quimeo-twin, 2 nov. 2026 à 01h13 : arrêt propre, origine inconnue).
+  (VM Linux, 2 nov. 2026 à 01h13 : arrêt propre, origine inconnue).
   Ensuite : `journalctl --list-boots`, puis `journalctl -b -1 -n 50` (fin du
   démarrage précédent).
 

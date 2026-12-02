@@ -9,7 +9,7 @@ description: |
   OVH (`routing.ipv6.gateway`) par `beryl info --refresh` ou `scan
   --discover` (beryl >= 0.6.60). Selon la gamme, la link-local `fe80::1`
   (scopée `%<iface>`) ou une adresse GLOBALE hors du /64 du serveur
-  (`<bloc /56>ff:ff:ff:ff:ff` : qwerty, loulou, quantas, tika), pour laquelle
+  (`<bloc /56>ff:ff:ff:ff:ff`, constaté sur plusieurs gammes), pour laquelle
   la primitive pose la route hôte sur le lien. Champ absent : l'apply
   s'arrête et dit de lancer `beryl info --refresh`.
 
