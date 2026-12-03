@@ -14,6 +14,22 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.109 (3 décembre 2026)
+
+=== Modifié
+
+* `kvm-freebsd-guest` — le disque de l'invité est installé comme un
+  serveur beryl, en pkgbase, par la primitive `freebsd-vm-disk` (beryl
+  ≥ 0.6.232) : système de base SANS symboles de débogage, `lib32` ni
+  tests (l'image cloud officielle les posait, marqués vitaux : 280 paquets
+  et 2 Gio de trop, autant de mises à jour inutiles). Nouveaux paramètres
+  `mfsbsd_url` et `mfsbsd_sha256` : l'image mfsBSD des installations de
+  serveurs, reprise des clés du même nom de la fiche (variables intégrées
+  de beryl ≥ 0.6.232), sans rien ajouter à l'appel de la recette.
+  L'image `BASIC-CLOUDINIT`, `nuageinit`, le
+  disque `cidata` (`seed/`, `seed.iso`) et le paquet `xorriso` sont
+  retirés. Un disque existant n'est pas touché.
+
 == 0.0.108 (2 décembre 2026)
 
 === Documentation

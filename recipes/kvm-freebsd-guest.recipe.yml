@@ -11,20 +11,24 @@ description: |
   sortir l'invité par l'adresse de l'hôte, et seuls les ports listés sont
   redirigés vers lui. SSH de l'invité sur 127.0.0.1:`ssh_port` de l'hôte.
 
-  Disque : image officielle FreeBSD `BASIC-CLOUDINIT` (ZFS), somme
-  SHA-256 vérifiée, agrandie à `disk_size` (l'invité étend son pool au
-  premier démarrage). Premier démarrage configuré par `nuageinit(7)` à
-  partir d'un disque `cidata` : nom d'hôte, compte `user` avec la clé
-  `key` et sudo sans mot de passe. Ensuite, l'invité se gère comme tout
-  serveur FreeBSD (host.yml `os: freebsd`, rebond par l'hôte).
+  Disque : FreeBSD installé comme un serveur beryl, en pkgbase (primitive
+  `freebsd-vm-disk`, beryl ≥ 0.6.232). L'image mfsBSD des serveurs
+  (`mfsbsd_url` de la fiche), vérifiée par son empreinte (`mfsbsd_sha256`),
+  démarre dans un QEMU provisoire et installe le système de base SANS
+  symboles de débogage, `lib32` ni tests : pool `zroot` sur tout le disque (`disk_size`), compte `user` dans
+  `wheel` avec la clé `key` et sudo sans mot de passe, root coupé, console
+  sur le port série. Ensuite, l'invité se gère comme tout serveur FreeBSD
+  (host.yml `os: freebsd`, rebond par l'hôte).
 
   Arrêt propre : `systemctl stop freebsd-vm` envoie le bouton
   d'alimentation ACPI à l'invité (moniteur QEMU) et attend son arrêt.
   Console série de secours :
     sudo socat -,raw,echo=0 UNIX-CONNECT:/run/freebsd-vm/console.sock
 
-  Pré-requis : virtualisation matérielle visible (`/dev/kvm`), accès
-  HTTPS à download.freebsd.org depuis l'hôte (premier apply seulement).
+  Pré-requis : virtualisation matérielle visible (`/dev/kvm`), OpenSSH
+  ≥ 8.4 sur l'hôte (`SSH_ASKPASS_REQUIRE`), port 127.0.0.1:2224 libre le
+  temps de l'installation, accès HTTPS à `mfsbsd_url` et à pkg.freebsd.org
+  (premier apply seulement).
 
   Le disque n'est créé qu'UNE fois : changer `release` ou `disk_size`
   ensuite n'a pas d'effet (le système de l'invité se met à jour de
@@ -69,11 +73,24 @@ parameters:
   memory:
     type: string
     suggested: 4G
-    description: Mémoire de l'invité (format QEMU, ex. 10G).
+    description: |
+      Mémoire de l'invité (format QEMU, ex. 10G), aussi celle de la VM
+      d'installation (mfsBSD tourne en mémoire : 4G au moins).
+  mfsbsd_sha256:
+    type: string
+    suggested: ""
+    description: Empreinte SHA-256 de l'image, clé `mfsbsd_sha256` de la fiche (vue par beryl ≥ 0.6.232).
+  mfsbsd_url:
+    type: string
+    suggested: ""
+    description: |
+      Image ISO mfsBSD qui installe l'invité (https) : celle des serveurs,
+      clé `mfsbsd_url` de la fiche (vue par beryl ≥ 0.6.232), mot de passe
+      root `mfsroot`, clés pkgbase de la version majeure de `release`.
   release:
     type: string
     suggested: "15.1"
-    description: Version de FreeBSD de l'image (à la création seulement).
+    description: Version de FreeBSD installée (à la création seulement).
   ssh_port:
     type: string
     suggested: "2222"
@@ -90,7 +107,7 @@ steps:
       run: "echo 'kvm-freebsd-guest : /dev/kvm absent (virtualisation matérielle non exposée)' >&2; exit 1"
       unless: "test -c /dev/kvm"
   - pkg-install:
-      packages: [qemu-img, qemu-x86, socat, xorriso]
+      packages: [qemu-img, qemu-x86, socat]
   - command:
       run: "useradd --system --home-dir /var/lib/freebsd-vm --no-create-home --shell /sbin/nologin --groups kvm --comment 'VM FreeBSD (beryl)' freebsdvm"
       unless: "id freebsdvm >/dev/null 2>&1"
@@ -98,35 +115,21 @@ steps:
       path: /var/lib/freebsd-vm
       mode: "0750"
       owner: freebsdvm:kvm
-  - directory:
-      path: /var/lib/freebsd-vm/seed
-      mode: "0750"
+  # Disque système : FreeBSD installé en pkgbase depuis mfsBSD, dans un QEMU
+  # provisoire (primitive beryl). Le disque n'apparaît à son chemin qu'une
+  # fois l'installation finie ; présent, il n'est plus jamais touché.
+  - freebsd-vm-disk:
+      cpus: "{{ cpus }}"
+      hostname: "{{ hostname }}"
+      key: "{{ key }}"
+      memory: "{{ memory }}"
+      mfsbsd_sha256: "{{ mfsbsd_sha256 }}"
+      mfsbsd_url: "{{ mfsbsd_url }}"
       owner: freebsdvm:kvm
-  # Image officielle : téléchargée, vérifiée contre CHECKSUM.SHA256 (format
-  # BSD, lu par `sha256sum -c`), décompressée puis agrandie. Écrite sous un
-  # nom provisoire : un échec en cours de route ne laisse pas de disque
-  # à moitié prêt que la garde prendrait pour bon.
-  - command:
-      run: |
-        set -e
-        base="https://download.freebsd.org/releases/VM-IMAGES/{{ release }}-RELEASE/amd64/Latest"
-        img="FreeBSD-{{ release }}-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2"
-        work=/var/lib/freebsd-vm/download
-        rm -rf "$work"
-        mkdir -p "$work"
-        cd "$work"
-        curl -fsSLO "$base/CHECKSUM.SHA256"
-        curl -fsSLO "$base/$img.xz"
-        grep "($img.xz)" CHECKSUM.SHA256 | sha256sum -c -
-        xz -d "$img.xz"
-        qemu-img resize "$img" {{ disk_size }}
-        chown freebsdvm:kvm "$img"
-        chmod 0640 "$img"
-        mv "$img" /var/lib/freebsd-vm/disk.qcow2
-        cd /
-        rm -rf "$work"
-      unless: "test -f /var/lib/freebsd-vm/disk.qcow2"
-      show_output: true
+      path: /var/lib/freebsd-vm/disk.qcow2
+      release: "{{ release }}"
+      size: "{{ disk_size }}"
+      user: "{{ user }}"
   # Disque de données vierge (qcow2 creux : n'occupe que ce qui est écrit).
   - command:
       run: |
@@ -138,52 +141,6 @@ steps:
         mv data.qcow2.new data.qcow2
       unless: "test -f /var/lib/freebsd-vm/data.qcow2"
       if_set: "{{ data_disk_size }}"
-  - file-write:
-      path: /var/lib/freebsd-vm/seed/meta-data
-      mode: "0640"
-      owner: freebsdvm:kvm
-      content: |
-        instance-id: {{ hostname }}
-        local-hostname: {{ hostname }}
-  # sudo vient des paquets officiels (installé au premier démarrage par
-  # nuageinit, l'invité sortant par l'hôte) ; la recette `sudo-user` n'est
-  # pas utilisable dans l'invité (FreeBSD : comptes par `freebsd.users`).
-  - file-write:
-      path: /var/lib/freebsd-vm/seed/user-data
-      mode: "0640"
-      owner: freebsdvm:kvm
-      content: |
-        #cloud-config
-        hostname: {{ hostname }}
-        ssh_pwauth: false
-        package_update: true
-        packages:
-          - sudo
-        users:
-          - name: {{ user }}
-            gecos: Administration (beryl)
-            shell: /bin/sh
-            sudo: "ALL=(ALL) NOPASSWD: ALL"
-            ssh_authorized_keys:
-              - {{ key }}
-        network:
-          ethernets:
-            vtnet0:
-              dhcp4: true
-        runcmd:
-          - sysrc sshd_enable=YES
-          - service sshd start
-  # Disque cidata (ISO 9660), lu par nuageinit au premier démarrage
-  # seulement : le refaire ensuite ne change rien à l'invité.
-  - command:
-      run: |
-        set -e
-        cd /var/lib/freebsd-vm
-        xorriso -as mkisofs -quiet -volid cidata -joliet -rock -output seed.iso.new seed
-        chown freebsdvm:kvm seed.iso.new
-        chmod 0640 seed.iso.new
-        mv seed.iso.new seed.iso
-      unless: "test /var/lib/freebsd-vm/seed.iso -nt /var/lib/freebsd-vm/seed/user-data -a /var/lib/freebsd-vm/seed.iso -nt /var/lib/freebsd-vm/seed/meta-data"
   # Lancement de QEMU (`exec` : QEMU devient le processus principal de
   # l'unité). Moniteur et console sur sockets Unix (dans /run/freebsd-vm,
   # 0750) : jamais de port réseau pour piloter la VM. `-cpu host` : l'invité
@@ -210,7 +167,6 @@ steps:
           -m {{ memory }} \
           -drive file=/var/lib/freebsd-vm/disk.qcow2,if=virtio,format=qcow2,cache=none,discard=unmap \
           $data \
-          -drive file=/var/lib/freebsd-vm/seed.iso,media=cdrom,readonly=on \
           -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:{{ ssh_port }}-:22$fwd" \
           -device virtio-net-pci,netdev=net0,romfile= \
           -device virtio-rng-pci \
