@@ -14,6 +14,16 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.110 (3 décembre 2026)
+
+=== Modifié
+
+* `kvm-freebsd-guest` — hôte Debian ou Ubuntu accepté à côté de SUSE :
+  paquets nommés par gestionnaire (`apt` : `curl`, `qemu-system-x86`,
+  `qemu-utils`, `socat` ; `zypper` : inchangé). Demande beryl ≥ 0.7.0
+  (`pkg-install` avec apt et listes par gestionnaire). L'hôte s'installe
+  par `beryl os-install` chez OVH.
+
 == 0.0.109 (3 décembre 2026)
 
 === Modifié

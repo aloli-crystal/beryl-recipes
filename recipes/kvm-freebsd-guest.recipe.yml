@@ -1,6 +1,7 @@
 recipe: kvm-freebsd-guest
 description: |
-  Machine virtuelle FreeBSD dans un serveur Linux (SUSE) : pour faire
+  Machine virtuelle FreeBSD dans un serveur Linux (SUSE, Debian ou
+  Ubuntu ; installé par `beryl os-install` chez OVH) : pour faire
   tourner des logiciels FreeBSD sur une machine où l'on ne peut installer
   que Linux (VM confiée par un client, par exemple). Solution de
   dépannage : une machine FreeBSD native reste préférable.
@@ -106,8 +107,12 @@ steps:
   - command:
       run: "echo 'kvm-freebsd-guest : /dev/kvm absent (virtualisation matérielle non exposée)' >&2; exit 1"
       unless: "test -c /dev/kvm"
+  # Noms des paquets propres à chaque distribution (beryl ≥ 0.7.0). curl :
+  # absent de certaines installations minimales de Debian.
   - pkg-install:
-      packages: [qemu-img, qemu-x86, socat]
+      packages:
+        apt: [curl, qemu-system-x86, qemu-utils, socat]
+        zypper: [qemu-img, qemu-x86, socat]
   - command:
       run: "useradd --system --home-dir /var/lib/freebsd-vm --no-create-home --shell /sbin/nologin --groups kvm --comment 'VM FreeBSD (beryl)' freebsdvm"
       unless: "id freebsdvm >/dev/null 2>&1"
