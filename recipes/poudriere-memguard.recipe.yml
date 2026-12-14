@@ -1,0 +1,207 @@
+recipe: poudriere-memguard
+description: |
+  Gardien de mémoire des constructions poudriere : quand la mémoire
+  disponible passe sous `pause_below_pct` % de la RAM, la construction la
+  plus récemment lancée est SUSPENDUE (SIGSTOP de toute sa jail
+  `<maître>-job-<n>`), une à la fois, jamais la dernière qui tourne ; quand
+  la mémoire remonte au-dessus de `resume_above_pct` %, les constructions
+  suspendues sont REPRISES (SIGCONT), la plus ancienne d'abord, une à la
+  fois. Les constructions qui tournent finissent et libèrent la mémoire,
+  au lieu d'être tuées ensemble par le noyau (« Signal 9 », compilateur en
+  « Error 255 » sans message).
+
+  Toutes les constructions de l'hôte sont gardées : builds de production
+  (`poudriere-builder`) comme bancs d'essai (`poudriere-bench`), quelle que
+  soit la liste des ports — aucun port à déclarer.
+
+  Mémoire disponible = pages libres + inactives + part réclamable de l'ARC
+  ZFS (au-delà de son minimum). Une construction suspendue GARDE sa
+  mémoire (elle cesse seulement d'en prendre) : une compilation qui, seule,
+  dépasse la RAM échoue toujours.
+
+  Une construction suspendue n'écrit plus dans son journal : le gardien en
+  rafraîchit la date à chaque passage, sinon poudriere la tuerait au bout
+  de NOHANG_TIME (« runaway »). Le temps suspendu compte en revanche dans
+  MAX_EXECUTION_TIME (24 h par défaut).
+
+  Service rc.d `poudriere_memguard` (daemon(8), relancé s'il s'arrête) ;
+  à l'arrêt du service, tout ce qui était suspendu est repris. Décisions
+  dans syslog (`poudriere-memguard`).
+parameters:
+  interval:
+    type: string
+    suggested: "5"
+    description: Secondes entre deux mesures de la mémoire.
+  pause_below_pct:
+    type: string
+    suggested: "10"
+    description: Suspension d'une construction quand la mémoire disponible passe sous ce pourcentage de la RAM.
+  poudriere_data:
+    type: string
+    suggested: /usr/local/poudriere/data
+    description: POUDRIERE_DATA de poudriere.conf (journaux des constructions sous logs/bulk/).
+  resume_above_pct:
+    type: string
+    suggested: "25"
+    description: Reprise d'une construction suspendue quand la mémoire disponible dépasse ce pourcentage de la RAM (plus haut que pause_below_pct).
+steps:
+  - file-write:
+      path: /usr/local/libexec/poudriere-memguard
+      mode: "0555"
+      content: |
+        #!/bin/sh
+        # Géré par beryl (recette poudriere-memguard). Édition manuelle écrasée.
+        # Gardien de mémoire des constructions poudriere : suspend la plus
+        # récente quand la mémoire manque, reprend la plus ancienne quand elle
+        # revient (voir la recette).
+        set -u
+        INTERVAL={{ interval }}
+        PAUSE_PCT={{ pause_below_pct }}
+        RESUME_PCT={{ resume_above_pct }}
+        DATA={{ poudriere_data }}
+        STATE=/var/run/poudriere-memguard.paused
+        # Passages à laisser entre deux reprises (ou après une suspension) :
+        # la mémoire d'une construction reprise remonte en quelques secondes.
+        COOLDOWN=3
+
+        log() { logger -t poudriere-memguard -- "$*"; }
+
+        PAGESIZE=$(sysctl -n hw.pagesize)
+        PHYSMEM=$(sysctl -n hw.physmem)
+        PAUSE_AT=$((PHYSMEM / 100 * PAUSE_PCT))
+        RESUME_AT=$((PHYSMEM / 100 * RESUME_PCT))
+
+        # Octets disponibles : pages libres + inactives + ARC au-delà de son minimum.
+        available() {
+          free=$(sysctl -n vm.stats.vm.v_free_count)
+          inact=$(sysctl -n vm.stats.vm.v_inactive_count)
+          arc=$(sysctl -n kstat.zfs.misc.arcstats.size 2>/dev/null || echo 0)
+          arcmin=$(sysctl -n kstat.zfs.misc.arcstats.c_min 2>/dev/null || echo 0)
+          reclaim=0
+          [ "$arc" -gt "$arcmin" ] && reclaim=$((arc - arcmin))
+          echo $(((free + inact) * PAGESIZE + reclaim))
+        }
+
+        # Constructions en cours, une ligne « jid début journal » par jail de
+        # construction (<maître>-job-<n>, pas sa jumelle réseau -n) dont le
+        # fichier d'état poudriere (.poudriere.status.<n> : phase:origine:
+        # paquet:début:…) nomme un paquet.
+        builds() {
+          jls jid name 2>/dev/null | while read -r jid name; do
+            case "$name" in
+              *-job-*-n) continue ;;
+              *-job-[0-9]*) ;;
+              *) continue ;;
+            esac
+            master=${name%-job-*}
+            id=${name##*-job-}
+            dir="$DATA/logs/bulk/$master/latest"
+            line=$(cat "$dir/.poudriere.status.$id" 2>/dev/null) || continue
+            phase=${line%%:*}; rest=${line#*:}
+            rest=${rest#*:}; pkg=${rest%%:*}
+            rest=${rest#*:}; start=${rest%%:*}
+            case "$phase" in idle | "") continue ;; esac
+            [ -n "$pkg" ] || continue
+            echo "$jid ${start:-0} $dir/logs/$pkg.log"
+          done
+        }
+
+        paused() { grep -q "^$1 " "$STATE" 2>/dev/null; }
+
+        unpause_line() {
+          grep -v "^$1 " "$STATE" > "$STATE.tmp" 2>/dev/null
+          mv -f "$STATE.tmp" "$STATE"
+        }
+
+        # Suspend la construction la plus récemment lancée, s'il en reste au
+        # moins deux qui tournent (la dernière n'est jamais suspendue).
+        pause_one() {
+          running=$(builds | while read -r jid start lf; do
+            paused "$jid" || echo "$jid $start $lf"
+          done)
+          [ "$(printf '%s\n' "$running" | grep -c .)" -ge 2 ] || return 1
+          set -- $(printf '%s\n' "$running" | sort -k2,2n | tail -n 1)
+          pkill -STOP -j "$1" '.' || return 1
+          echo "$1 $2 $3" >> "$STATE"
+          log "mémoire basse ($((AVAIL / 1048576)) Mio disponibles) : $(basename "$3" .log) suspendu (jail $1)"
+        }
+
+        # Reprend la construction suspendue la plus ancienne.
+        resume_one() {
+          [ -s "$STATE" ] || return 1
+          set -- $(sort -k2,2n "$STATE" | head -n 1)
+          pkill -CONT -j "$1" '.'
+          unpause_line "$1"
+          log "mémoire revenue ($((AVAIL / 1048576)) Mio disponibles) : $(basename "$3" .log) repris (jail $1)"
+        }
+
+        resume_all() {
+          [ -s "$STATE" ] || return 0
+          while read -r jid _ lf; do
+            pkill -CONT -j "$jid" '.'
+            log "arrêt du gardien : $(basename "$lf" .log) repris (jail $jid)"
+          done < "$STATE"
+          : > "$STATE"
+        }
+
+        # Démarrage : rien ne doit rester suspendu d'un gardien précédent.
+        resume_all
+        : > "$STATE"
+        trap 'resume_all; exit 0' TERM INT HUP
+
+        wait=0
+        while :; do
+          # Jails disparues (construction finie ou tuée) retirées ; journaux
+          # des suspendues rafraîchis (sinon NOHANG_TIME les tuerait).
+          if [ -s "$STATE" ]; then
+            while read -r jid _ lf; do
+              if jls -j "$jid" jid >/dev/null 2>&1; then
+                [ -f "$lf" ] && touch "$lf"
+              else
+                unpause_line "$jid"
+              fi
+            done < "$STATE"
+          fi
+          AVAIL=$(available)
+          if [ "$AVAIL" -lt "$PAUSE_AT" ]; then
+            pause_one && wait=$COOLDOWN
+          elif [ "$AVAIL" -gt "$RESUME_AT" ] && [ "$wait" -le 0 ]; then
+            resume_one && wait=$COOLDOWN
+          fi
+          [ "$wait" -gt 0 ] && wait=$((wait - 1))
+          sleep "$INTERVAL"
+        done
+  - file-write:
+      path: /usr/local/etc/rc.d/poudriere_memguard
+      mode: "0555"
+      content: |
+        #!/bin/sh
+        # Géré par beryl (recette poudriere-memguard). Édition manuelle écrasée.
+        #
+        # PROVIDE: poudriere_memguard
+        # REQUIRE: LOGIN
+        # KEYWORD: shutdown
+
+        . /etc/rc.subr
+
+        name=poudriere_memguard
+        rcvar=poudriere_memguard_enable
+        pidfile=/var/run/${name}.pid
+        procname=/usr/sbin/daemon
+        command=/usr/sbin/daemon
+        command_args="-f -r -P ${pidfile} -t poudriere-memguard /usr/local/libexec/poudriere-memguard"
+
+        load_rc_config $name
+        : ${poudriere_memguard_enable:="NO"}
+
+        run_rc_command "$1"
+  - service-enable:
+      name: poudriere_memguard
+  # Script ou service changé : gardien relancé (l'arrêt reprend tout ce
+  # qu'il avait suspendu).
+  - service-restart:
+      name: poudriere_memguard
+      if_changed: true
+  - command:
+      run: "service poudriere_memguard start"
+      unless: "service poudriere_memguard status >/dev/null 2>&1"
