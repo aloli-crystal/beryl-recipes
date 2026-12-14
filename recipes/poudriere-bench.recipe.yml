@@ -79,8 +79,21 @@ parameters:
     suggested: zroot
     description: Pool ZFS de poudriere, utilisé seulement si poudriere.conf manque.
 steps:
+  # poudriere STABLE, celle que le Porter's Handbook conseille aux
+  # contributeurs (les correctifs importants y sont reportés) et celle d'un
+  # builder de production qui partage l'hôte. `poudriere-devel` (même
+  # commande, conflit de fichiers), posée par la recette avant 0.0.113, est
+  # d'abord retirée : à faire hors build, poudriere disparaît un instant.
+  # Garde : échange refusé tant qu'un build ou un essai tourne.
+  - command:
+      run: "echo 'poudriere-devel → poudriere : un build tourne, échange reporté — relancer après le build' >&2; exit 1"
+      unless: "! pkg info -e poudriere-devel || ! pgrep -q -f 'poudriere (bulk|testport)'"
+
+  - pkg-remove:
+      packages: [poudriere-devel]
+
   - pkg-install:
-      packages: [portlint, poudriere-devel]
+      packages: [portlint, poudriere]
 
   # Posé seulement s'il MANQUE : sur un builder de production, le
   # poudriere.conf en service n'est jamais modifié.
