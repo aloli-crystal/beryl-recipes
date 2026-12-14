@@ -17,7 +17,7 @@ description: |
   pendant un build de production (`poudriere-build`) ; `jobs` borne les
   cœurs pris.
 
-  Résultats, dans /var/db/beryl/poudriere-testport/<name>/ : `summary`
+  Résultats, dans /var/db/beryl/poudriere-bench/<name>/ : `summary`
   (toutes les branches : OK, ÉCHEC ou IGNORÉE, par jail et origine), et par
   branche `branches/<branche>/` (`summary`, `run.log`, `logs.tar.gz` des
   journaux poudriere, à joindre au rapport de bogue) ; journal du dernier
