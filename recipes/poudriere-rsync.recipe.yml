@@ -22,6 +22,10 @@ parameters:
     type: string
     suggested: /usr/local/poudriere/distfiles
     description: Dossier des distfiles de poudriere (DISTFILES_CACHE).
+  exclude:
+    type: string
+    suggested: ""
+    description: Motifs rsync (séparés par des espaces) jamais servis par le module `distfiles`, ex. "/quimeo-prive/" (sources de dépôts privés).
 steps:
   - pkg-install:
       packages: [rsync]
@@ -47,6 +51,7 @@ steps:
         [distfiles]
             path = {{ distfiles }}
             comment = sources des ports
+            exclude = {{ exclude }}
   # Démon lancé AVANT `pid file` (recette < 0.0.89) : invisible pour rc
   # (« non démarré »), il garde le port 873 et chaque nouveau `start` échoue
   # (« unable to bind any inbound sockets »). Arrêté une fois, puis relancé
