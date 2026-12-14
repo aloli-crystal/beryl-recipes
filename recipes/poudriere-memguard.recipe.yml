@@ -147,7 +147,10 @@ steps:
         # Démarrage : rien ne doit rester suspendu d'un gardien précédent.
         resume_all
         : > "$STATE"
-        trap 'resume_all; exit 0' TERM INT HUP
+        trap 'resume_all; log "arrêt"; exit 0' TERM INT HUP
+        # Démarrage journalisé : un journal vide signifie alors « rien à
+        # suspendre », pas « gardien arrêté ».
+        log "démarrage : suspension sous ${PAUSE_PCT} % ($((PAUSE_AT / 1048576)) Mio), reprise au-dessus de ${RESUME_PCT} % ($((RESUME_AT / 1048576)) Mio), mesure toutes les ${INTERVAL} s ; disponible : $(($(available) / 1048576)) Mio"
 
         wait=0
         while :; do
