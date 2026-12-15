@@ -13,8 +13,8 @@ description: |
   redirigés vers lui. SSH de l'invité sur 127.0.0.1:`ssh_port` de l'hôte.
 
   Disque : FreeBSD installé comme un serveur beryl, en pkgbase (primitive
-  `freebsd-vm-disk`, beryl ≥ 0.6.232). L'image mfsBSD des serveurs
-  (`mfsbsd_url` de la fiche), vérifiée par son empreinte (`mfsbsd_sha256`),
+  `freebsd-vm-disk`, beryl ≥ 0.7.41). L'image mfsBSD des serveurs
+  (`mfsbsd_repo` de la fiche), vérifiée par l'empreinte que GitHub publie,
   démarre dans un QEMU provisoire et installe le système de base SANS
   symboles de débogage, `lib32` ni tests : pool `zroot` sur tout le disque (`disk_size`), compte `user` dans
   `wheel` avec la clé `key` et sudo sans mot de passe, root coupé, console
@@ -28,7 +28,7 @@ description: |
 
   Pré-requis : virtualisation matérielle visible (`/dev/kvm`), OpenSSH
   ≥ 8.4 sur l'hôte (`SSH_ASKPASS_REQUIRE`), port 127.0.0.1:2224 libre le
-  temps de l'installation, accès HTTPS à `mfsbsd_url` et à pkg.freebsd.org
+  temps de l'installation, accès HTTPS à github.com et à pkg.freebsd.org
   (premier apply seulement).
 
   Le disque n'est créé qu'UNE fois : changer `release` ou `disk_size`
@@ -77,17 +77,19 @@ parameters:
     description: |
       Mémoire de l'invité (format QEMU, ex. 10G), aussi celle de la VM
       d'installation (mfsBSD tourne en mémoire : 4G au moins).
-  mfsbsd_sha256:
-    type: string
-    suggested: ""
-    description: Empreinte SHA-256 de l'image, clé `mfsbsd_sha256` de la fiche (vue par beryl ≥ 0.6.232).
-  mfsbsd_url:
+  mfsbsd_repo:
     type: string
     suggested: ""
     description: |
-      Image ISO mfsBSD qui installe l'invité (https) : celle des serveurs,
-      clé `mfsbsd_url` de la fiche (vue par beryl ≥ 0.6.232), mot de passe
-      root `mfsroot`, clés pkgbase de la version majeure de `release`.
+      Dépôt GitHub de l'image mfsBSD qui installe l'invité : celui des
+      serveurs, clé `mfsbsd_repo` de la fiche. Mot de passe root de
+      l'image : `mfsroot`.
+  mfsbsd_version:
+    type: string
+    suggested: "15"
+    description: |
+      Version de l'image, clé `mfsbsd_version` de la fiche : « 15 » prend
+      la dernière 15.x, « 15.1 » celle-là. Même majeure que `release`.
   release:
     type: string
     suggested: "15.1"
@@ -128,8 +130,8 @@ steps:
       hostname: "{{ hostname }}"
       key: "{{ key }}"
       memory: "{{ memory }}"
-      mfsbsd_sha256: "{{ mfsbsd_sha256 }}"
-      mfsbsd_url: "{{ mfsbsd_url }}"
+      mfsbsd_repo: "{{ mfsbsd_repo }}"
+      mfsbsd_version: "{{ mfsbsd_version }}"
       owner: freebsdvm:kvm
       path: /var/lib/freebsd-vm/disk.qcow2
       release: "{{ release }}"
