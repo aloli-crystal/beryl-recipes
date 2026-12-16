@@ -4,7 +4,7 @@ description: |
   atomiques (chacune testable seule dans QEMU, ssh-audit pour sshd) :
     * root-password-lock    — mot de passe root/toor verrouillé (`*`)
     * sshd-auth-keys-only   — auth par clé, pas de mot de passe
-    * sshd-host-key-ed25519 — une seule clé d'hôte (ed25519)
+    * sshd-host-keys        — clés d'hôte ed25519 et hybride post-quantique
     * sshd-crypto-modern    — kex/ciphers/MACs modernes (réf. adi + mlkem)
     * sshd-banner-neutral   — banner neutre (VersionAddendum = société)
   Pas de step `service-reload` : la primitive `sshd-config-set` valide
@@ -15,6 +15,6 @@ systems: [freebsd, linux]
 requires:
   - root-password-lock
   - sshd-auth-keys-only
-  - sshd-host-key-ed25519
+  - sshd-host-keys
   - sshd-crypto-modern
   - sshd-banner-neutral

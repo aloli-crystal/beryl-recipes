@@ -1,0 +1,18 @@
+recipe: sshd-host-keys
+description: |
+  Clés d'hôte SSH présentées : ed25519, et la clé hybride post-quantique
+  (ML-DSA-44 + Ed25519) là où le serveur l'a — FreeBSD 15.2 et suivants, où
+  sshd la crée à son démarrage. Jamais rsa ni ecdsa.
+# Dès qu'une directive HostKey est posée, sshd n'offre QUE celle(s)-ci (les
+# autres fichiers peuvent rester sur disque, ignorés). ed25519 reste à côté :
+# un client antérieur à OpenSSH 10.6 ne connaît pas l'hybride. Le choix revient
+# au client : `beryl sync` inscrit la clé hybride au known_hosts de la société,
+# et la configuration ssh de beryl la préfère alors.
+systems: [freebsd, linux]
+steps:
+  - sshd-config-set:
+      key: HostKey
+      value_from_command: "for t in ssh-mldsa44-ed25519 ssh-ed25519; do f=/etc/ssh/ssh_host_$(echo ${t#ssh-} | tr - _)_key; [ -f $f ] && ssh -Q key | grep -qx $t && echo $f; done; true"
+  - sshd-config-set:
+      key: HostKeyAlgorithms
+      value_from_command: "for t in ssh-mldsa44-ed25519 ssh-ed25519; do [ -f /etc/ssh/ssh_host_$(echo ${t#ssh-} | tr - _)_key ] && ssh -Q key | grep -qx $t && echo $t; done | paste -sd, -"

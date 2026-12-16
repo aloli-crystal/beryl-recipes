@@ -14,6 +14,15 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.120 (16 décembre 2026)
+
+=== Modifié
+
+* `sshd-host-keys` remplace `sshd-host-key-ed25519` : en plus d'ed25519, le
+  serveur présente sa clé hybride post-quantique (ML-DSA-44 + Ed25519) s'il
+  l'a (FreeBSD 15.2 et suivants). Rien ne change ailleurs. `ssh-hardening`
+  suit ; beryl ≥ 0.7.53.
+
 == 0.0.119 (16 décembre 2026)
 
 === Ajouté
