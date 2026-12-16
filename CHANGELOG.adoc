@@ -14,6 +14,54 @@ Versionnage par tags git aligné sur les jalons beryl :
 * `v1.0.0` — tronc commun rodé, format figé, recettes documentées
   et testées.
 
+== 0.0.119 (16 décembre 2026)
+
+=== Ajouté
+
+* `bhyve-host` — serveur FreeBSD hôte de VM bhyve, sans surcouche :
+  modules `vmm` et `nmdm`, pont des VM (`bridge`, `address`), routage
+  IPv4 et NAT pf vers `public_ip`, dataset des VM (`dataset` sur
+  `root`), lanceur `/usr/local/sbin/bhyve-vm-run` (bhyveload + bhyve,
+  relancé au redémarrage de l'invité) et service rc.d `bhyve_vm`
+  (`bhyve_vm_list`, arrêt ACPI). Les VM se créent par `beryl vm add` et
+  `beryl bootstrap` (beryl ≥ 0.7.49).
+* `rustdesk-server` — serveur RustDesk auto-hébergé (paquet officiel
+  `rustdesk-server`) : `hbbs` et `hbbr` par les scripts rc.d du port,
+  nom public `host` posé chez le fournisseur DNS (`dns_ip`, `dns_ip6`)
+  et donné à `hbbs` comme relais, clé exigée des postes (`-k _`), ports
+  21115-21117 TCP et 21116 UDP ouverts par `pf-rule` (module pf chargé,
+  pf pas activé), clé privée de `hbbs` reprise du coffre
+  (`RUSTDESK_SERVER_KEY`) si elle y est, supervision monit.
+
+== 0.0.118 (15 décembre 2026)
+
+=== Modifié
+
+* `kvm-freebsd-guest` : image d'installation choisie par `mfsbsd_repo` et
+  `mfsbsd_version` (clés de la fiche), à la place de `mfsbsd_url` et `mfsbsd_sha256` ; beryl ≥ 0.7.41.
+
+== 0.0.115 (14 décembre 2026)
+
+=== Modifié
+
+* `poudriere-memguard` : démarrage (seuils en % et en Mio, mémoire
+  disponible) et arrêt journalisés dans syslog ; un journal vide ne se
+  confond plus avec un gardien arrêté.
+
+== 0.0.114 (14 décembre 2026)
+
+=== Ajouté
+
+* `poudriere-memguard` — gardien de mémoire des constructions poudriere
+  (production et bancs d'essai) : sous `pause_below_pct` % de RAM
+  disponible (libre + inactive + ARC réclamable), la construction la plus
+  récente est suspendue (SIGSTOP de sa jail `-job-<n>`), jamais la
+  dernière qui tourne ; au-dessus de `resume_above_pct` %, reprise de la
+  plus ancienne, une à la fois. Journaux des suspendues rafraîchis
+  (NOHANG_TIME). Service rc.d `poudriere_memguard` (daemon(8)) ; l'arrêt
+  reprend tout. Aucun port à déclarer, contrairement à
+  MUTUALLY_EXCLUSIVE_BUILD_PACKAGES.
+
 == 0.0.110 (3 décembre 2026)
 
 === Modifié

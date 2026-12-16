@@ -1,0 +1,146 @@
+recipe: rustdesk-server
+description: |
+  Serveur RustDesk auto-hébergé (`net/rustdesk-server`, paquet officiel) :
+  `hbbs` (annuaire des identifiants et rendez-vous) et `hbbr` (relais),
+  lancés par les scripts rc.d du port sous l'utilisateur `rustdesk`.
+
+  Nom public : `host` est le nom que les postes RustDesk saisissent (« ID
+  server » et « Relay server »). Il est posé chez le fournisseur DNS de la
+  zone (`dns_ip`, `dns_ip6` ; vide = enregistrement non touché) et donné à
+  `hbbs` comme relais (`rustdesk_hbbs_ip`, option `-r`).
+
+  Clé : la clé privée Ed25519 (`/var/db/rustdesk-server/id_ed25519`, une
+  ligne en base64) vient du coffre de la société, variable
+  `RUSTDESK_SERVER_KEY` ; `hbbs` en déduit la clé publique. Sans cette
+  variable (première installation), `hbbs` crée sa paire au premier
+  démarrage : la ranger alors au coffre, sinon un serveur réinstallé aurait
+  une nouvelle clé et tous les postes seraient à reconfigurer. Les deux
+  démons tournent avec `-k _` (défaut du port) : seuls les postes qui ont
+  la clé PUBLIQUE dans leur champ « Key » se connectent.
+
+  Réseau : TCP 21115 (test de NAT), TCP et UDP 21116 (rendez-vous), TCP
+  21117 (relais), ouverts à tous — les postes se connectent de n'importe
+  où. Les ports web (21118, 21119, client navigateur) ne sont pas ouverts.
+  Le module pf est chargé (les règles `pf-rule` l'exigent), mais pf n'est
+  pas activé : les règles ne servent que si pf est actif ; sans pf, rien
+  n'est filtré.
+
+  Journaux : `/var/log/rustdesk-hbbs.log` et `/var/log/rustdesk-hbbr.log`
+  (syslog.d et newsyslog.conf.d posés par le port).
+
+  Supervision (inerte sans monit) : chaque démon est relancé s'il tombe ou
+  ne répond plus sur son port ; le seul mail part s'il ne revient pas.
+
+  ⚠️ Pas sur un serveur qui possède `/etc/pf.conf` en entier par une autre
+  recette (`firewall-pf`, `sshd-vrack-only`) : elle écraserait le bloc géré
+  par `pf-rule` au prochain sync.
+requires:
+  - monit
+parameters:
+  alert_email:
+    type: string
+    suggested: ""
+    from_env: SMTP_RELAY_TO
+    description: Destination des alertes de monit (la même que la recette `monit`) — les relances des démons ne lui sont pas signalées.
+  dns_ip:
+    type: string
+    suggested: "{{ public_ip }}"
+    description: Adresse IPv4 de l'enregistrement A de `host`. Vide = enregistrement non touché.
+  dns_ip6:
+    type: string
+    suggested: "{{ public_ip6 }}"
+    description: Adresse IPv6 de l'enregistrement AAAA de `host`. Vide = enregistrement non touché.
+  host:
+    type: string
+    suggested: rustdesk.example.net
+    description: Nom public du serveur, saisi sur les postes (« ID server », « Relay server ») et passé à `hbbs` (`-r`).
+steps:
+  # Nom du service d'abord : propagé quand les postes s'y connecteront.
+  - dns-record:
+      name: "{{ host }}"
+      type: A
+      target: "{{ dns_ip }}"
+  - dns-record:
+      name: "{{ host }}"
+      type: AAAA
+      target: "{{ dns_ip6 }}"
+  - pkg-install:
+      packages: [rustdesk-server]
+  # Clé privée du coffre (`RUSTDESK_SERVER_KEY`), posée AVANT le premier
+  # démarrage de hbbs : un serveur réinstallé garde la clé que les postes
+  # connaissent. Sans variable dans le coffre (première installation) :
+  # étape sautée, hbbs crée sa clé, à ranger ensuite au coffre. Mode 0770 :
+  # celui que le script rc.d du port impose à chaque démarrage (`chmod -R
+  # 770`) ; un autre mode serait réécrit, et hbbs relancé, à chaque sync.
+  # Contenu sans saut de ligne final, comme le fichier écrit par hbbs.
+  - directory:
+      path: /var/db/rustdesk-server
+      owner: rustdesk:rustdesk
+      mode: "0770"
+  - secret-file:
+      path: /var/db/rustdesk-server/id_ed25519
+      owner: rustdesk:rustdesk
+      mode: "0770"
+      if_secret: RUSTDESK_SERVER_KEY
+      env:
+        "@@KEY@@": RUSTDESK_SERVER_KEY
+      content: "@@KEY@@"
+  # syslogd lit le fichier syslog.d posé par le port.
+  - service-reload:
+      name: syslogd
+      if_changed: true
+  - sysrc-set:
+      key: rustdesk_hbbs_ip
+      value: "{{ host }}"
+  # Module pf chargé AVANT de poser les règles (`pfctl -nf` l'exige, même
+  # pour une simple vérification). pf n'est pas activé pour autant : sans
+  # pf actif, rien n'est filtré et ces règles attendent son activation.
+  - command:
+      run: "kldload -n pf"
+      unless: "kldstat -q -m pf"
+  - pf-rule:
+      rule: "pass in quick proto tcp to port { 21115 21116 21117 } keep state  # rustdesk-server"
+  - pf-rule:
+      rule: "pass in quick proto udp to port 21116 keep state  # rustdesk-server"
+  # hbbr avant hbbs : le relais annoncé par hbbs répond dès son démarrage.
+  # Script rc.d `rustdesk-hbbr`, variable `rustdesk_hbbr_enable`.
+  - service-enable:
+      name: rustdesk-hbbr
+      enable_var: rustdesk_hbbr_enable
+      start: true
+  - service-enable:
+      name: rustdesk-hbbs
+      enable_var: rustdesk_hbbs_enable
+      start: true
+  - service-restart:
+      name: rustdesk-hbbs
+      if_changed: true
+  - file-write:
+      path: /usr/local/etc/monit.d/rustdesk-server.conf
+      mode: "0600"
+      content: |
+        # Géré par beryl (recette rustdesk-server).
+        check process rustdesk_hbbs with pidfile /var/run/rustdesk_hbbs.pid
+          start program = "/usr/sbin/service rustdesk-hbbs start"
+          stop program  = "/usr/sbin/service rustdesk-hbbs stop"
+          if failed host 127.0.0.1 port 21116 type tcp for 3 cycles then restart
+          if 3 restarts within 5 cycles then unmonitor
+          # Relances SANS mail : monit répare seul, rien à faire.
+          noalert {{ alert_email }}
+        check process rustdesk_hbbr with pidfile /var/run/rustdesk_hbbr.pid
+          start program = "/usr/sbin/service rustdesk-hbbr start"
+          stop program  = "/usr/sbin/service rustdesk-hbbr stop"
+          if failed host 127.0.0.1 port 21117 type tcp for 3 cycles then restart
+          if 3 restarts within 5 cycles then unmonitor
+          noalert {{ alert_email }}
+        # Le seul mail : un démon ne répond toujours pas après les relances
+        # (10 contrôles, ~10 min) → intervention.
+        check host rustdesk-server with address 127.0.0.1
+          if failed port 21116 type tcp for 10 cycles then alert
+            else if succeeded then {{ monit_quiet_recovery }}
+          if failed port 21117 type tcp for 10 cycles then alert
+            else if succeeded then {{ monit_quiet_recovery }}
+  - service-reload:
+      name: monit
+      if_changed: true
+      deferred: true

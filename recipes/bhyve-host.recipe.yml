@@ -1,0 +1,225 @@
+recipe: bhyve-host
+description: |
+  Serveur FreeBSD hôte de machines virtuelles bhyve, sans surcouche (ni
+  vm-bhyve ni libvirt) : le pendant FreeBSD de l'hôte Linux de
+  `kvm-freebsd-guest`. Chaque VM est ensuite un serveur beryl, avec sa
+  fiche : `beryl vm add`, puis `beryl bootstrap` (beryl ≥ 0.7.49).
+
+  * Modules `vmm` (bhyve) et `nmdm` (consoles série), chargés au démarrage.
+  * Pont des VM (`bridge`) portant l'adresse de l'hôte (`address`) : chaque
+    VM y branche son interface tap, avec une adresse fixe du réseau
+    `subnet`, l'hôte pour passerelle.
+  * Sortie des VM vers Internet : routage IPv4 et NAT de pf vers l'adresse
+    publique du serveur (`public_ip`, vue par beryl). Aucun port public
+    n'est redirigé vers une VM.
+  * Dataset `dataset`, monté sur `root` : un dossier par VM (disque brut
+    creux `disk.img`, disque de données `data.img`, réglages `vm.conf`).
+  * Service rc.d `bhyve_vm` : démarre au boot les VM de `bhyve_vm_list`
+    (rc.conf, rempli par `beryl bootstrap`), chacune sous daemon(8) par
+    `/usr/local/sbin/bhyve-vm-run` (un redémarrage de l'invité relance la
+    VM ; un arrêt l'arrête). `service bhyve_vm stop` envoie le bouton
+    d'alimentation ACPI à chaque invité et attend son arrêt. Journal par
+    VM : /var/log/bhyve-vm-<nom>.log.
+
+  Console série d'une VM : `sudo cu -l /dev/nmdm-<nom>.1B` (sortie : `~.`).
+  Une VM se joint en SSH par son adresse privée, en rebond par l'hôte.
+
+  Pré-requis : virtualisation matérielle (AMD-V/VT-x), pf géré par blocs
+  (`pf-rule`) : ⚠️ pas avec `firewall-pf` ni `sshd-vrack-only`, qui
+  possèdent `/etc/pf.conf` en entier.
+
+    apply_recipes:
+      - bhyve-host: { address: 10.100.0.1/24, bridge: bridge0, dataset: zroot/vm, root: /vm, subnet: 10.100.0.0/24 }
+parameters:
+  address:
+    type: string
+    suggested: 10.100.0.1/24
+    description: Adresse de l'hôte sur le pont des VM (passerelle des invités), avec son préfixe.
+  bridge:
+    type: string
+    suggested: bridge0
+    description: Interface de pont des VM.
+  dataset:
+    type: string
+    suggested: zroot/vm
+    description: Dataset ZFS des VM (créé s'il manque).
+  root:
+    type: string
+    suggested: /vm
+    description: Point de montage du dataset des VM.
+  subnet:
+    type: string
+    suggested: 10.100.0.0/24
+    description: Réseau des VM (source du NAT sortant).
+steps:
+  - command:
+      run: "echo 'bhyve-host : virtualisation matérielle absente (ni AMD-V ni VT-x)' >&2; exit 1"
+      unless: "grep -qE 'Features2=.*VMX|AMD Features2=.*SVM' /var/run/dmesg.boot"
+  # Modules : tout de suite, puis à chaque démarrage (kld_list).
+  - command:
+      run: "kldload -n vmm nmdm"
+      unless: "kldstat -q -m vmm && kldstat -q -n nmdm"
+  - command:
+      run: "sysrc kld_list+=vmm && sysrc kld_list+=nmdm"
+      unless: "sysrc -n kld_list 2>/dev/null | tr ' ' '\\n' | grep -qx vmm && sysrc -n kld_list 2>/dev/null | tr ' ' '\\n' | grep -qx nmdm"
+  # Pont des VM : persistant (rc.conf), puis créé tout de suite s'il manque.
+  - command:
+      run: "sysrc cloned_interfaces+={{ bridge }}"
+      unless: "sysrc -n cloned_interfaces 2>/dev/null | tr ' ' '\\n' | grep -qx {{ bridge }}"
+  - sysrc-set:
+      key: "ifconfig_{{ bridge }}"
+      value: "inet {{ address }} up"
+  - command:
+      run: "ifconfig {{ bridge }} create && ifconfig {{ bridge }} inet {{ address }} up"
+      unless: "ifconfig {{ bridge }} >/dev/null 2>&1"
+  # Sortie des VM : routage IPv4 et NAT vers l'adresse publique.
+  - ip-forward:
+      ipv6: false
+  - command:
+      run: "kldload -n pf"
+      unless: "kldstat -q -m pf"
+  - pf-rule:
+      nat: true
+      rule: "nat inet from {{ subnet }} to ! {{ subnet }} -> {{ public_ip }}"
+  - service-enable:
+      name: pf
+      start: true
+  - command:
+      run: "zfs create -o mountpoint={{ root }} {{ dataset }}"
+      unless: "zfs list -H -o name {{ dataset }} >/dev/null 2>&1"
+  - sysrc-set:
+      key: bhyve_vm_bridge
+      value: "{{ bridge }}"
+  - sysrc-set:
+      key: bhyve_vm_root
+      value: "{{ root }}"
+  # Une VM : chargeur (bhyveload, depuis le pool ZFS de l'invité) puis bhyve,
+  # en boucle tant que l'invité redémarre (code 0 de bhyve) ; arrêt de
+  # l'invité (1), arrêt du système (2), triple faute (3) ou erreur (4) :
+  # fin. Interface tap neuve à chaque démarrage, détruite à l'arrêt.
+  - file-write:
+      path: /usr/local/sbin/bhyve-vm-run
+      mode: "0755"
+      content: |
+        #!/bin/sh
+        # Géré par beryl (recette bhyve-host). Usage : bhyve-vm-run <nom>
+        set -u
+        name=$1
+        root=$(sysrc -n bhyve_vm_root)
+        bridge=$(sysrc -n bhyve_vm_bridge)
+        dir="${root}/${name}"
+        cons="/dev/nmdm-${name}.1A"
+        piddir=/var/run/bhyve-vm
+        # CPUS et MEMORY (beryl bootstrap, beryl vm resize).
+        . "${dir}/vm.conf"
+        while :; do
+          tap=$(ifconfig tap create) || exit 1
+          ifconfig "$tap" description "bhyve ${name}" up
+          ifconfig "$bridge" addm "$tap"
+          data=""
+          if [ -f "${dir}/data.img" ]; then
+            data="-s 4,virtio-blk,${dir}/data.img"
+          fi
+          echo "$(date '+%F %T') ${name} : démarrage (${tap})"
+          if bhyveload -m "$MEMORY" -d "${dir}/disk.img" -c "$cons" "$name"; then
+            # shellcheck disable=SC2086
+            bhyve -c "$CPUS" -m "$MEMORY" -H -A -P \
+              -s 0,hostbridge -s 1,lpc \
+              -s 2,virtio-net,"$tap" \
+              -s 3,virtio-blk,"${dir}/disk.img" \
+              $data \
+              -s 5,virtio-rnd \
+              -l com1,"$cons" \
+              "$name" &
+            echo $! > "${piddir}/${name}.bhyve.pid"
+            wait $!
+            rc=$?
+          else
+            rc=4
+          fi
+          rm -f "${piddir}/${name}.bhyve.pid"
+          bhyvectl --destroy --vm="$name" >/dev/null 2>&1
+          ifconfig "$tap" destroy
+          echo "$(date '+%F %T') ${name} : fin de bhyve (code ${rc})"
+          [ "$rc" -eq 0 ] || break
+        done
+  - file-write:
+      path: /usr/local/etc/rc.d/bhyve_vm
+      mode: "0755"
+      content: |
+        #!/bin/sh
+        # Géré par beryl (recette bhyve-host).
+        #
+        # PROVIDE: bhyve_vm
+        # REQUIRE: NETWORKING zfs
+        # KEYWORD: shutdown
+        #
+        # bhyve_vm_enable (YES), bhyve_vm_list (noms des VM),
+        # bhyve_vm_root, bhyve_vm_bridge, bhyve_vm_stop_timeout (120 s).
+
+        . /etc/rc.subr
+
+        name=bhyve_vm
+        rcvar=bhyve_vm_enable
+        load_rc_config $name
+
+        : ${bhyve_vm_enable:=NO}
+        : ${bhyve_vm_list:=}
+        : ${bhyve_vm_stop_timeout:=120}
+
+        piddir=/var/run/bhyve-vm
+        start_cmd=bhyve_vm_start
+        stop_cmd=bhyve_vm_stop
+        status_cmd=bhyve_vm_status
+        extra_commands=status
+
+        bhyve_vm_start()
+        {
+        	mkdir -p "$piddir"
+        	for vm in ${bhyve_vm_list}; do
+        		if [ -e "/dev/vmm/${vm}" ]; then
+        			echo "${vm} : déjà en route"
+        			continue
+        		fi
+        		daemon -f -p "${piddir}/${vm}.pid" -o "/var/log/bhyve-vm-${vm}.log" \
+        		    /usr/local/sbin/bhyve-vm-run "$vm"
+        		echo "${vm} : démarrée"
+        	done
+        }
+
+        bhyve_vm_stop()
+        {
+        	for vm in ${bhyve_vm_list}; do
+        		if [ -f "${piddir}/${vm}.bhyve.pid" ]; then
+        			echo "${vm} : arrêt ACPI"
+        			kill -TERM "$(cat "${piddir}/${vm}.bhyve.pid")" 2>/dev/null
+        		fi
+        	done
+        	waited=0
+        	while [ "$waited" -lt "$bhyve_vm_stop_timeout" ]; do
+        		running=$(ls /dev/vmm 2>/dev/null)
+        		[ -z "$running" ] && return 0
+        		sleep 2
+        		waited=$((waited + 2))
+        	done
+        	for vm in $(ls /dev/vmm 2>/dev/null); do
+        		echo "${vm} : toujours en route après ${bhyve_vm_stop_timeout} s, arrêt forcé"
+        		bhyvectl --force-poweroff --vm="$vm"
+        	done
+        }
+
+        bhyve_vm_status()
+        {
+        	for vm in ${bhyve_vm_list}; do
+        		if [ -e "/dev/vmm/${vm}" ]; then
+        			echo "${vm} : en route"
+        		else
+        			echo "${vm} : arrêtée"
+        		fi
+        	done
+        }
+
+        run_rc_command "$1"
+  - sysrc-set:
+      key: bhyve_vm_enable
+      value: "YES"
