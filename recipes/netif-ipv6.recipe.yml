@@ -9,9 +9,10 @@ description: |
   OVH (`routing.ipv6.gateway`) par `beryl info --refresh --apply` ou `scan
   --discover --apply` (beryl >= 0.6.60). Selon la gamme, la link-local `fe80::1`
   (scopée `%<iface>`) ou une adresse GLOBALE hors du /64 du serveur
-  (`<bloc /56>ff:ff:ff:ff:ff`, constaté sur plusieurs gammes), pour laquelle
-  la primitive pose la route hôte sur le lien. Champ absent : l'apply
-  s'arrête et dit de lancer `beryl info --refresh --apply`.
+  (`<bloc /56>ff:ff:ff:ff:ff`, constaté sur plusieurs gammes), dont la
+  primitive pose le /64 sur le lien (beryl >= 0.7.57) : OVH y a plusieurs
+  routeurs (`…ff`, `…fe`, `…fd`), et chacun doit joindre le serveur. Champ
+  absent : l'apply s'arrête et dit de lancer `beryl info --refresh --apply`.
 
   Pose la conf dans `rc.conf` (`ifconfig_<iface>_ipv6` + `ipv6_defaultrouter`)
   ET l'active à chaud — SANS couper l'IPv4 : l'adresse est ajoutée en `alias`
