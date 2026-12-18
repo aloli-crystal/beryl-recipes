@@ -25,7 +25,7 @@ description: |
 
   PRÉ-REQUIS — poser la config mail dans le coffre AVANT l'apply :
 
-    beryl env edit <société>
+    beryl env edit <société> --apply
       [mail]
       SMTP_RELAY_USER     = 'relay@example.com'   # compte d'auth (chez OVH)
       SMTP_RELAY_PASSWORD = 'le-mot-de-passe'

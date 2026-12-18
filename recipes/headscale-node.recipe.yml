@@ -9,7 +9,7 @@ description: |
     `headscale preauthkeys create --user beryl --reusable=false`) et
     est exposée à l'apply via la variable d'env `HEADSCALE_AUTHKEY`.
     L'usage standard : stocker la clé dans le coffre `secrets` de la
-    société (cf. `beryl env edit <société>`), beryl l'injecte dans ENV
+    société (cf. `beryl env edit <société> --apply`), beryl l'injecte dans ENV
     via `EnvFile#apply_to_env(account, "headscale")` au moment de
     l'apply.
 

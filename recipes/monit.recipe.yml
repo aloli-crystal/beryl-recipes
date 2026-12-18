@@ -53,7 +53,7 @@ description: |
 
   PRÉ-REQUIS — même config mail que smtp-relay dans le coffre :
 
-    beryl env edit <société>
+    beryl env edit <société> --apply
       [mail]
       SMTP_RELAY_USER     = 'relay@example.com'
       SMTP_RELAY_PASSWORD = 'le-mot-de-passe'

@@ -7,7 +7,7 @@ description: |
 
   CLÉ PRIVÉE du serveur (UNE fois) :
     wg genkey | tee server.key | wg pubkey > server.pub
-  Mettez `server.key` au coffre sous `WG_PRIVKEY` (`beryl env edit <société>`,
+  Mettez `server.key` au coffre sous `WG_PRIVKEY` (`beryl env edit <société> --apply`,
   section `[wireguard]`), donnez `server.pub` aux appareils. CHAQUE appareil
   génère SA paire (sa clé privée reste SUR l'appareil) et vous donne sa clé
   PUBLIQUE.
