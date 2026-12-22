@@ -24,9 +24,18 @@ description: |
   (celle de la route par défaut = la publique). `gateway` : en général
   `{{ public_ip6_gateway }}` ; `prefixlen` : 64 chez OVH.
 
+  LINUX (Debian/Ubuntu installée par l'hébergeur, `beryl os-install`,
+  beryl >= 0.7.58) : l'installeur d'OVH ne pose que `<bloc>::`, pas l'adresse
+  de la fiche. L'adresse est ajoutée dans `/etc/netplan/60-ipv6.yaml` (à côté
+  du fichier de l'installeur, jamais retouché), validée par `netplan
+  generate`, activée à chaud par `ip -6 addr add` ; pas de `netplan apply`.
+  La route par défaut reste celle de l'installeur : elle est vérifiée, et
+  l'apply s'arrête si elle ne va pas vers `gateway`.
+
     apply_recipes:
       - netif-ipv6                                   # ovh.ipv6 via ovh.ipv6_gateway
       - netif-ipv6: { gateway: "fe80::1", prefixlen: "64" }   # surcharge
+systems: [freebsd, linux]
 parameters:
   address:
     type: string
